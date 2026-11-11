@@ -1,0 +1,11 @@
+with "nats.gpr";
+library project Nats.C is
+   for Languages use ("C");
+   ROOT := project'Project_Dir & "nats.c.bin/usr/local/";
+   Version  := "0.0.0";
+   for Source_Dirs use (ROOT & "include");
+   for Library_Dir use ROOT & "lib64";
+   for Library_Name use "nats";
+   for Library_Kind use "dynamic";
+   for externally_Built use "True";
+end Nats.C;

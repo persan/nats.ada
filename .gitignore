@@ -1,0 +1,16 @@
+/.gen
+*.json
+*.o
+*.ali
+*.a
+*.so
+*.dll
+*.exe
+gpsauto.cgpr
+messages.txt
+*-loc.xml
+/nats.c.bin
+/nats.c.build
+.clang*
+b__*
+*main

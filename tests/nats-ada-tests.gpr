@@ -1,0 +1,14 @@
+with "../nats-ada.gpr";
+with "gnatcoll_core.gpr";
+with "aunit.gpr";
+
+project nats.Ada.Tests  is
+
+   for Source_Dirs use ("src/**");
+   for Object_Dir use ".obj";
+   for Exec_Dir use "bin";
+		
+   for Main use ("nats-tests-main.adb");
+		
+
+end nats.Ada.Tests;
