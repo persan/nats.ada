@@ -1,3 +1,6 @@
-abstract project nats is
-   Version  := "0.0.0";
-end nats;
+abstract project Nats is
+   type BUILD_KIND is ("static", "relocatable", "static-pic");
+
+   BUILD : BUILD_KIND := external("NATS_LIBRARY_TYPE", external("LIBRARY_TYPE", "static"));
+
+end Nats;

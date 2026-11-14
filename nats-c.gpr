@@ -1,11 +1,28 @@
+--  Provided only To Get access To The Nats C-library.
 with "nats.gpr";
-library project Nats.C is
-   for Languages use ("C");
-   ROOT := project'Project_Dir & "nats.c.bin/usr/local/";
-   Version  := "0.0.0";
-   for Source_Dirs use (ROOT & "include");
-   for Library_Dir use ROOT & "lib64";
-   for Library_Name use "nats";
-   for Library_Kind use "dynamic";
-   for externally_Built use "True";
+abstract project Nats.C is
+   TARGET := project'Target;
+   NATS_C_ROOT := project'Project_Dir & "nats.c/build/";
+
+   package Linker is
+
+      case TARGET is
+         when "x86-windows" =>  -- in Windows Always use use The Dynamic library.
+            for Linker_Options use ("-L" & NATS_C_ROOT & "lib");
+            for Linker_Options use Linker'Linker_Options & ("-l" & "nats");
+         when others =>
+            for Linker_Options use ("-L" & NATS_C_ROOT & "lib");
+            case Nats.Build is
+               when "relocatable" =>
+                  for Linker_Options use Linker'Linker_Options & ("-l" & "nats");
+               when "static-pic" =>
+                  for Linker_Options use Linker'Linker_Options & ("-l" & "nats_static");
+               when "static" =>
+                  for Linker_Options use Linker'Linker_Options & ("-l" & "nats_static");
+            end case;
+
+      end case;
+
+   end Linker;
+   Version  := "3.15.0";
 end Nats.C;

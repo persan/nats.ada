@@ -1,0 +1,10 @@
+private with Nats.Low_Level.Nats_Nats_H;
+package Nats.Connectios is
+   type Connection (<>) is tagged limited private;
+   -- Methods gooes here.
+
+private
+   type Connection  is tagged limited record
+      Impl :  access Nats.Low_Level.Nats_Nats_H.natsConnection;
+   end record;
+end Nats.Connectios;

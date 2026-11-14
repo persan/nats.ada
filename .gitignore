@@ -14,3 +14,11 @@ messages.txt
 .clang*
 b__*
 *main
+/.obj/*.lexch
+*.stderr
+*.stdout
+*.bexch
+map.txt
+*.pyc
+/wrk.py
+.#nats.ads#

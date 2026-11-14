@@ -9,6 +9,15 @@ project nats.Ada.Tests  is
    for Exec_Dir use "bin";
 		
    for Main use ("nats-tests-main.adb");
-		
+	
+   package Builder  extends Nats.Ada.Builder is
+      
+   
+   end Builder;
+
+   package compiler  extends Nats.Ada.Compiler is
+      for Switches ("nats-tests.ads") use Compiler'Switches ("");        
+   
+   end compiler;
 
 end nats.Ada.Tests;
