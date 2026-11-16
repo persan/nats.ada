@@ -1,6 +1,5 @@
 --  Nats.Typed_Data body -- typed publish / request via the generic codec.
 with Nats.Messages;
-with Nats.Status_To_Thick;
 
 package body Nats.Typed_Data is
 

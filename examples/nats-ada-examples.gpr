@@ -1,13 +1,36 @@
 with "../nats-ada.gpr";
 with "gnatcoll_core.gpr";
 
-project nats.Ada.Examples  is
+project NATS.Ada.Examples  is
 
    for Source_Dirs use ("src/**");
    for Object_Dir use ".obj";
    for Exec_Dir use "bin";
-		
---    for Main use ("nats-examples-.adb");
-		
+   
+   --  src/            ports of nats.c/examples/*.c (package NATS.Examples)
+   --  src/getstarted/ ports of nats.c/examples/getstarted/*.c
+   --  pending/        ports that still need library edits (see TODO.md):
+   --                  move them into src/ (adding "src/stan" to
+   --                  Source_Dirs) when the corresponding edits land.
+   
+   for Main use project'Main & ("nats-examples-publisher.adb");
+   for Main use project'Main & ("nats-examples-subscriber.adb");
+   --  for Main use project'Main & ("nats-examples-queuegroup.adb");
+   for Main use project'Main & ("nats-examples-replier_load.adb");
+   for Main use project'Main & ("nats-examples-requestor_load.adb");
+   -- for Main use project'Main & ("nats-examples-asyncsub.adb");
+   -- for Main use project'Main & ("nats-examples-pubbytes.adb");
+   -- for Main use project'Main & ("nats-examples-pubmsg.adb");
+   -- for Main use project'Main & ("nats-examples-pubstr.adb");
+   -- for Main use project'Main & ("nats-examples-replier.adb");
+   -- for Main use project'Main & ("nats-examples-requestor.adb");
+   -- for Main use project'Main & ("nats-examples-syncsub.adb");
+   
+   package Builder extends NATS.Ada.Builder is
+   end Builder;
+   
+   package Compiler extends NATS.Ada.Compiler is
+   end Compiler;
+   
 
-end nats.Ada.Examples;
+end NATS.Ada.Examples;

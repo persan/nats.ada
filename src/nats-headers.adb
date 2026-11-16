@@ -1,5 +1,4 @@
 with Ada.Containers;
-with Ada.Exceptions;
 
 package body Nats.Headers is
 

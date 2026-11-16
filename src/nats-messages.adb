@@ -3,19 +3,15 @@
 --  This body is where the thin layer is touched (body-only `with`s, per the
 --  "no Low_Level visibility in user-facing specs" rule). The spec above only
 --  ever shows the standard `System.Address` type.
-with Ada.Streams;
 with Ada.Unchecked_Conversion;
 with Interfaces.C;
 with Interfaces.C.Strings;
 with Interfaces.C.Extensions;
-with Nats.Headers;
 with NATS.Low_Level.nats_nats_h;
-with NATS.Low_Level.nats_status_h;
 with Nats.Status_To_Thick;
 with System.CRTL;
 
 package body Nats.Messages is
-   use NATS.Low_Level.nats_status_h;
    use type Interfaces.C.int;
    use NATS.Low_Level.Nats_Nats_H;
    use Interfaces.C.Strings;
@@ -126,7 +122,6 @@ package body Nats.Messages is
 
    --  Materialize the C header map into a value-copied Nats.Headers.
    function Headers (M : Message) return Nats.Headers.Headers is
-      Result           : Nats.Headers.Headers;
       KeysAdr          : aliased System.Address;
       ValAdr           : aliased System.Address;
       NKeys            : aliased Interfaces.C.int;

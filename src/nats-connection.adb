@@ -4,11 +4,7 @@ with Interfaces;
 with Interfaces.C;
 with Interfaces.C.Strings;
 with Interfaces.C.Extensions;
-with Nats.Messages;
-with Nats.Subscriptions;
 with Nats.Status_To_Thick;
-with NATS.Low_Level.nats_nats_h;
-with NATS.Low_Level.nats_status_h;
 
 package body Nats.Connection is
    use type Interfaces.C.int;
@@ -19,8 +15,6 @@ package body Nats.Connection is
    type Connetion_Access is access all Connection with Storage_Size => 0;
    function As_Connetion_Access is new
      Ada.Unchecked_Conversion (System.Address, Connetion_Access);
-   procedure C_Free (Ptr : System.Address)
-   with Import => True, Convention => C, External_Name => "free";
 
    function Live (C : Connection) return Boolean
    is (C.C_Conn /= null);
@@ -29,34 +23,6 @@ package body Nats.Connection is
    --  The heap-allocated closure carries the user's `access Handler`; it is
    --  referenced by the library for the subscription's lifetime (bounded leak
    --  of one small record per push subscription in this pass).
-   type Handler_Closure is record
-      H : Handler_Access;
-   end record;
-
-   type Handler_Closure_Access is access all Handler_Closure;
-   function As_Handler_Closure_Access is new
-     Ada.Unchecked_Conversion (System.Address, Handler_Closure_Access);
-
-   procedure Msg_Stub
-     (NC      : access natsConnection;
-      Sub     : access natsSubscription;
-      Msg     : access natsMsg;
-      Closure : System.Address)
-   is
-      Cl : constant Handler_Closure_Access :=
-        As_Handler_Closure_Access (Closure);
-      M  : Messages.Message;
-   begin
-      if Cl /= null and then Cl.H /= null then
-         if Msg = null then
-            Cl.H.On_Error
-              (Connection_Disconnected,
-               "message handler invoked with NULL (timeout or error)");
-         else
-            Cl.H.On_Data (M);
-         end if;
-      end if;
-   end Msg_Stub;
 
    procedure Connect
      (C              : in out Connection;
@@ -93,7 +59,8 @@ package body Nats.Connection is
       if Username /= "" then
          User_C := Interfaces.C.Strings.New_String (Username);
          Pass_C := Interfaces.C.Strings.New_String (Password);
-         C.Last := Status_To_Thick (natsOptions_SetUserInfo (Opts, User_C, Pass_C));
+         C.Last :=
+           Status_To_Thick (natsOptions_SetUserInfo (Opts, User_C, Pass_C));
          User_C.Free;
          Pass_C.Free;
          Raise_On (C.Last);
@@ -101,10 +68,12 @@ package body Nats.Connection is
       end if;
 
       C.Last :=
-        Status_To_Thick (NatsOptions_SetAllowReconnect (Opts, Bool (Reconnect)));
+        Status_To_Thick
+          (NatsOptions_SetAllowReconnect (Opts, Bool (Reconnect)));
       Raise_On (C.Last);
       C.Last :=
-        Status_To_Thick (natsOptions_SetReconnectWait (Opts, To_MS (Reconnect_Wait)));
+        Status_To_Thick
+          (natsOptions_SetReconnectWait (Opts, To_MS (Reconnect_Wait)));
       Raise_On (C.Last);
       C.Last :=
         Status_To_Thick
@@ -141,13 +110,14 @@ package body Nats.Connection is
 
    function Client_ID (C : Connection) return Integer is
       CID : aliased Interfaces.Unsigned_64;
-      St  : Status_Code;
    begin
       if not Live (C) then
          return -1;
       end if;
 
-      if Status_To_Thick (NatsConnection_GetClientID (C.C_Conn, CID'Access)) = OK then
+      if Status_To_Thick (NatsConnection_GetClientID (C.C_Conn, CID'Access))
+        = OK
+      then
          return Integer (CID);
       end if;
       return -1;
@@ -163,7 +133,7 @@ package body Nats.Connection is
       if P = Null_Ptr then
          return "";
       else
-         return Ret : STring := Interfaces.C.Strings.Value (P) do
+         return Ret : constant STring := Interfaces.C.Strings.Value (P) do
             P.Free;
          end return;
       end if;
@@ -182,8 +152,7 @@ package body Nats.Connection is
       if not Live (C) then
          raise Nats_Error with "[Error]: not connected";
       end if;
-      C.Last :=
-        Status_To_Thick (natsConnection_Flush (C.C_Conn));
+      C.Last := Status_To_Thick (natsConnection_Flush (C.C_Conn));
       Raise_On (C.Last);
    end Flush;
 
@@ -256,14 +225,18 @@ package body Nats.Connection is
    end Subscribe;
 
    procedure MsgHandler
-     (C_Connection : access Nats.Low_Level.Nats_Nats_H.natsConnection;
+     (C_Connection   : access Nats.Low_Level.Nats_Nats_H.natsConnection;
       C_Subscription : access Nats.Low_Level.Nats_Nats_H.natsSubscription;
-      C_Mag : access Nats.Low_Level.Nats_Nats_H.natsMsg;
-      Ada_Connection : System.Address) is
-      Connection : Connetion_Access := As_Connetion_Access (Ada_Connection);
+      C_Mag          : access Nats.Low_Level.Nats_Nats_H.natsMsg;
+      Ada_Connection : System.Address)
+   is
+      pragma Unreferenced (C_Connection, C_Subscription);
+      Connection : constant Connetion_Access :=
+        As_Connetion_Access (Ada_Connection);
+      Msg        : Messages.Message;
    begin
-      -- Connection.Handler.On_Data (Msg : Messages.Message)
-      null;
+      Msg.Set (NatsMsg_Access (C_Mag), True);
+      Connection.Handler.On_Data (Msg);
    end;
 
    function Subscribe
@@ -403,7 +376,6 @@ package body Nats.Connection is
       Data      : Ada.Streams.Stream_Element_Array;
       Reply_Sub : out Subscriptions.Subscription) return Nats.Status_Code
    is
-      Inbox   : aliased System.Address;
       Sub_C   : aliased NatsSubscription_Access;
       subj_c  : Interfaces.C.Strings.chars_ptr;
       inbox_c : Interfaces.C.Strings.chars_ptr;
@@ -422,7 +394,8 @@ package body Nats.Connection is
       --  2. Subscribe to the inbox BEFORE publishing, so a fast reply is not
       --     lost.
       C.Last :=
-        Status_To_Thick (natsConnection_SubscribeSync (Sub_C'Address, C.C_Conn, inbox_c));
+        Status_To_Thick
+          (natsConnection_SubscribeSync (Sub_C'Address, C.C_Conn, inbox_c));
       if C.Last /= OK then
          Reply_Sub.clear;
          return C.Last;
@@ -480,6 +453,7 @@ package body Nats.Connection is
    procedure Finalize (C : in out Connection) is
    begin
       if C.C_Conn /= null then
+         C.Disconnect;
          NatsConnection_Destroy (C.C_Conn);
       end if;
       C.C_Conn := null;

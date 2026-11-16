@@ -21,7 +21,7 @@ private with Nats.Low_Level.Nats_Nats_H;
 package Nats.Connection is
 
    --  Callback interface for push (asynchronous) subscriptions (branch 4C).
-   type Handler is interface;
+   type Handler is limited interface;
    type Handler_Access is access all Handler'Class;
    --  A message arrived. `Msg` is a transient zero-copy view, valid only for
    --  the duration of this call; copy the payload out if you need it later.
@@ -45,6 +45,17 @@ package Nats.Connection is
       Reconnect_Wait : Duration := 2.0;
       Max_Reconnect  : Integer := -1);
 
+   --  procedure Connect
+   --    (C              : in out Connection;
+   --     Url            : Unbounded_String :=
+   --       To_Unbounded_String ("nats://localhost:4222");
+   --     Name           : Unbounded_String := Null_Unbounded_String;
+   --     Username       : Unbounded_String := Null_Unbounded_String;
+   --     Password       : Unbounded_String := Null_Unbounded_String;
+   --     Reconnect      : Boolean := True;
+   --     Reconnect_Wait : Duration := 2.0;
+   --     Max_Reconnect  : Integer := -1);
+
    --  Status / introspection.
    function Is_Valid (C : Connection) return Boolean;
    --  True when connected to a server (not closed, not reconnecting).
@@ -67,6 +78,20 @@ package Nats.Connection is
       Subject : String;
       Data    : Ada.Streams.Stream_Element_Array);
    procedure Publish (C : in out Connection; Subject : String; Data : String);
+
+   --  procedure Publish
+   --    (C           : in out Connection;
+   --     Subject     : Unbounded_String;
+   --     Data        : System.Address;
+   --     Data_Length : Natural);
+   --  procedure Publish
+   --    (C       : in out Connection;
+   --     Subject : Unbounded_String;
+   --     Data    : Ada.Streams.Stream_Element_Array);
+   --  procedure Publish
+   --    (C       : in out Connection;
+   --     Subject : Unbounded_String;
+   --     Data    : Unbounded_String);
 
    --  Subscribe.
    --  Pull: returns a subscription to poll with Next_Msg.
@@ -165,7 +190,7 @@ private
    procedure MsgHandler
      (C_Connection   : access Nats.Low_Level.Nats_Nats_H.natsConnection;
       C_Subscription : access Nats.Low_Level.Nats_Nats_H.natsSubscription;
-      C_Mag : access Nats.Low_Level.Nats_Nats_H.natsMsg;
+      C_Mag          : access Nats.Low_Level.Nats_Nats_H.natsMsg;
       Ada_Connection : System.Address)
    with Convention => C;
 end Nats.Connection;

@@ -1,9 +1,7 @@
 with NATS.Low_Level.nats_nats_h;
 with Interfaces.C.Strings;
-with GNAT.Strings;
-with NATS.Low_Level.nats_nats_h;
 with NATS.Low_Level.nats_status_h;
-with Interfaces.C.Strings; use Interfaces.C.Strings;
+use Interfaces.C.Strings;
 with Nats.Status_To_Thick;
 package body Nats is
    use Low_Level.nats_nats_h;
@@ -29,7 +27,7 @@ package body Nats is
 
    Status_Code_2_NatsStatus_Maping :
      constant array (Status_Code) of Low_Level.nats_status_h.natsStatus :=
-       (Ok                         => NATS_OK,
+       [Ok                         => NATS_OK,
         Error                      => NATS_ERR,
         Protocol_Error             => NATS_PROTOCOL_ERROR,
         Io_Error                   => NATS_IO_ERROR,
@@ -69,7 +67,7 @@ package body Nats is
         Limit_Reached              => NATS_LIMIT_REACHED,
         Pin_Id_Mismatch            => NATS_PIN_ID_MISMATCH,
         Invalid_Config             => NATS_INVALID_CONFIG,
-        Max_Status_Value           => NATS_MAX_STATUS_VALUE);
+        Max_Status_Value           => NATS_MAX_STATUS_VALUE];
    ----------------
    -- Description --
    ----------------
@@ -244,13 +242,12 @@ package body Nats is
       end if;
    end To_MS;
    Library_Initialized : Boolean := False;
+
    procedure Initialize (lockSpinCount : natural) is
    begin
       if not Library_Initialized then
-         Raise_On (Status_To_Thick (nats_Open (0)));
+         Raise_On (Status_To_Thick (nats_Open (Interfaces.Integer_64(LockSpinCount))));
          Library_Initialized := True;
       end if;
-
-
    end;
 end Nats;

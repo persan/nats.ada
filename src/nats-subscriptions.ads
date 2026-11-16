@@ -12,12 +12,10 @@
 --  status code and never raises; the procedure flavor raises Nats.Error on any
 --  non-Ok outcome (including Timeout, for the "pull with deadline" case).
 with Nats.Messages;
-with System;
 private with Ada.Finalization;
-private with Nats.Low_Level.Nats_Nats_H;
 package Nats.Subscriptions is
 
-   type Subscription is tagged limited private;
+   type Subscription is tagged  private;
 
    --  The subject this subscription listens on.
    function Subject (S : Subscription) return String;
@@ -55,7 +53,7 @@ package Nats.Subscriptions is
    procedure Clear (S : In out Subscription);
    procedure Set (S : in out Subscription; LL : NatsSubscription_Access);
 private
-   type Subscription is new Ada.Finalization.LImited_Controlled with record
+   type Subscription is new Ada.Finalization.Controlled with record
       C_Sub : NatsSubscription_Access;
       Last  : Nats.Status_Code := OK;
    end record;

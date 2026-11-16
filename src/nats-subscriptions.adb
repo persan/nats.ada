@@ -2,12 +2,9 @@
 with Interfaces;
 with Interfaces.C;
 with Interfaces.C.Strings;
-with Interfaces.C.Extensions;
-with Nats.Messages;
-with Nats.Status;
 with Nats.Status_To_Thick;
-with NATS.Low_Level.nats_nats_h;
 with NATS.Low_Level.nats_status_h;
+with Nats.Low_Level.Nats_Nats_H;
 
 package body Nats.Subscriptions is
    use NATS.Low_Level.nats_nats_h;
@@ -65,7 +62,6 @@ package body Nats.Subscriptions is
       Timeout : Duration := Duration'Last) return Nats.Status_Code
    is
       Next_C : aliased natsMsg_Access;
-      St     : NatsStatus;
    begin
       if not S.Live then
          Msg.Clear;
