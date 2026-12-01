@@ -77,7 +77,7 @@ package body NATS is
    ----------------
 
    function Description (C : Status_Code) return String is
-      P   : Interfaces.C.Strings.chars_ptr :=
+      P   : constant Interfaces.C.Strings.chars_ptr :=
         Low_Level.nats_nats_h.natsStatus_GetText
           (Status_Code_2_NatsStatus_Maping (C));
       Ret : constant String :=
@@ -85,7 +85,6 @@ package body NATS is
          then "(no description for " & C'Image & ")"
          else P.Value);
    begin
-      P.Free;
       return Ret;
    end Description;
 

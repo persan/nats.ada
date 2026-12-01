@@ -17,7 +17,7 @@ library project NATS.Ada is
    end Builder;
 
    package Compiler is
-      for Switches ("Ada") use ("-gnatX0","-gnatwa","-g","-gnaty","-gnatyM128");
+      for Switches ("Ada") use ("-gnatX0","-gnatwa","-g","-gnaty","-gnatyM128","-fPIE");
       for Switches("nats-messages.adb") use Compiler'Switches("Ada") & ("-gnatwI");
    end  Compiler;
    package Binder is

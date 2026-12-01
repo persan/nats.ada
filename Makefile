@@ -3,12 +3,14 @@
 all:nats.c.bin/usr/local/include/nats.h
 
 
-
-nats.c.bin/usr/local/include/nats.h:
+nats.c.bin/usr/local/include/nats.h:$(shell find nats.c -name *.c)
+	rm -rf nats.c.build nats.c.bin
+	
 	mkdir -p nats.c.build
-	cd nats.c.build; cmake ../nats.c
+	cd nats.c.build; cmake ../nats.c 
 	cd nats.c.build; make -j 24
 	cd nats.c.build; make install DESTDIR=${CURDIR}/nats.c.bin
+	
 generate:
 	rm -rf .gen  src/gen; mkdir .gen src/gen
 	
