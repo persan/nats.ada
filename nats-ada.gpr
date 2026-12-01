@@ -1,5 +1,6 @@
 with "nats-c.gpr";
 with "nats.gpr";
+with "gnatcoll_core.gpr";
 library project NATS.Ada is
 
    MAJOR_VERSION := "0";

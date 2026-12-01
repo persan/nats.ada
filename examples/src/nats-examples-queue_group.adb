@@ -11,16 +11,15 @@ with Ada.Calendar;
 with NATS.Connections;
 with NATS.Messages;
 with NATS.Subscriptions;
-with NATS.Examples.Args;
 
 procedure NATS.Examples.Queue_Group is
    use Ada.Text_IO;
 
-   C          : Connections.Connection;
-   Sub        : Subscriptions.Subscription;
-   M          : Messages.Message;
-   Code       : Status_Code;
-   Start      : Ada.Calendar.Time;
+   C     : Connections.Connection;
+   Sub   : Subscriptions.Subscription;
+   M     : Messages.Message;
+   Code  : Status_Code;
+   Start : Ada.Calendar.Time;
 
    package Handler_Pkg is
       type Msg_Handler is new Connections.Handler with record
@@ -44,15 +43,24 @@ procedure NATS.Examples.Queue_Group is
 begin
    if Args.Parser.Parse then
       if Args.Sync.Get then
-         Put_Line (f"Listening synchronously to queue group '{Args.Name.Get}'.");
+         Put_Line
+           (f"Listening synchronously to queue group '{Args.Name.Get}'.");
       else
-         Put_Line (f"Listening asynchronously to queue group '{Args.Name.Get}'.");
+         Put_Line
+           (f"Listening asynchronously to queue group '{Args.Name.Get}'.");
       end if;
       C.Connect (Args.Url.Get.To_String);
       if Args.Sync.Get then
-         Sub := C.Subscribe (Args.Subject.Get.To_String, Queue_Group => Args.Name.Get.To_String);
+         Sub :=
+           C.Subscribe
+             (Args.Subject.Get.To_String,
+              Queue_Group => Args.Name.Get.To_String);
       else
-         Sub := C.Subscribe (Args.Subject.Get.To_String, H'Unchecked_Access, Queue_Group => Args.Name.Get.To_String);
+         Sub :=
+           C.Subscribe
+             (Args.Subject.Get.To_String,
+              H'Unchecked_Access,
+              Queue_Group => Args.Name.Get.To_String);
       end if;
 
       if Args.Count.Get > 0 then
@@ -62,8 +70,7 @@ begin
       Start := Ada.Calendar.Clock;
       if Args.Sync.Get then
          for I in 1 .. Args.Count.Get loop
-            Code :=
-              Sub.Next_Msg (M, Timeout => Args.Timeout.Get);
+            Code := Sub.Next_Msg (M, Timeout => Args.Timeout.Get);
             exit when Code /= Ok;
             if Args.Print.Get then
                Put_Line (f"Received msg: {M.Subject} - {M.Text}.");

@@ -1,3 +1,4 @@
+with Ada.Text_IO; use Ada.Text_IO;
 --  Nats.Connection body -- C interop for the connection + options + callbacks.
 with Ada.Unchecked_Conversion;
 with Interfaces;
@@ -5,6 +6,7 @@ with Interfaces.C;
 with Interfaces.C.Strings;
 with Interfaces.C.Extensions;
 with NATS.Status_To_Thick;
+with GNATCOLL.Locks;
 
 package body NATS.Connections is
    use type Interfaces.C.int;
@@ -12,6 +14,7 @@ package body NATS.Connections is
    use Interfaces.C.Extensions;
    use Interfaces.C.Strings;
 
+   Package_Lock : aliased GNATCOLL.Locks.Mutual_Exclusion;
    type Connetion_Access is access all Connection with Storage_Size => 0;
    function As_Connetion_Access is new
      Ada.Unchecked_Conversion (System.Address, Connetion_Access);
@@ -40,8 +43,10 @@ package body NATS.Connections is
       Name_C : Interfaces.C.Strings.chars_ptr;
       User_C : Interfaces.C.Strings.chars_ptr;
       Pass_C : Interfaces.C.Strings.chars_ptr;
+      Lock   : GNATCOLL.Locks.Scoped_Lock (Package_Lock'Access)
+      with Unreferenced;
    begin
-      Initialize (lockSpinCount => 0);
+      --  Initialize (lockSpinCount => 0);
       C.Last := Status_To_Thick (natsOptions_Create (Opts'Address));
       Raise_On (C.Last);
 
@@ -93,6 +98,9 @@ package body NATS.Connections is
    is (Live (C));
 
    function Connected (C : Connection) return Boolean is
+      Lock : GNATCOLL.Locks.Scoped_Lock (Package_Lock'Access)
+      with Unreferenced;
+
    begin
       if not Live (C) then
          return False;
@@ -103,6 +111,8 @@ package body NATS.Connections is
    end Connected;
 
    function Is_Reconnecting (C : Connection) return Boolean is
+      Lock : GNATCOLL.Locks.Scoped_Lock (Package_Lock'Access)
+      with Unreferenced;
    begin
       if not Live (C) then
          return False;
@@ -111,7 +121,9 @@ package body NATS.Connections is
    end Is_Reconnecting;
 
    function Client_ID (C : Connection) return Integer is
-      CID : aliased Interfaces.Unsigned_64;
+      CID  : aliased Interfaces.Unsigned_64;
+      Lock : GNATCOLL.Locks.Scoped_Lock (Package_Lock'Access)
+      with Unreferenced;
    begin
       if not Live (C) then
          return -1;
@@ -126,7 +138,9 @@ package body NATS.Connections is
    end Client_ID;
 
    function Name (C : Connection) return String is
-      P : Interfaces.C.Strings.chars_ptr;
+      P    : Interfaces.C.Strings.chars_ptr;
+      Lock : GNATCOLL.Locks.Scoped_Lock (Package_Lock'Access)
+      with Unreferenced;
    begin
       if not Live (C) then
          return "";
@@ -150,6 +164,8 @@ package body NATS.Connections is
    end Max_Payload;
 
    procedure Flush (C : in out Connection) is
+      Lock : GNATCOLL.Locks.Scoped_Lock (Package_Lock'Access)
+      with Unreferenced;
    begin
       if not Live (C) then
          raise NATS_Error with "[Error]: not connected";
@@ -202,7 +218,7 @@ package body NATS.Connections is
 
    begin
       return Result : Subscriptions.Subscription do
-         if not  C.Live then
+         if not C.Live then
             raise NATS_Error with "[Error]: not connected";
          end if;
 
@@ -340,8 +356,7 @@ package body NATS.Connections is
       Data        : System.Address;
       Data_Length : Natural;
       Timeout     : Duration;
-      Reply       : out Messages.Message)
-   is
+      Reply       : out Messages.Message) is
    begin
       Raise_On (Request (C, Subject, Data, Data_Length, Timeout, Reply));
    end Request;
@@ -351,8 +366,7 @@ package body NATS.Connections is
       Subject : String;
       Data    : Ada.Streams.Stream_Element_Array;
       Timeout : Duration;
-      Reply   : out Messages.Message)
-   is
+      Reply   : out Messages.Message) is
    begin
       Raise_On (Request (C, Subject, Data, Timeout, Reply));
    end Request;
@@ -362,8 +376,7 @@ package body NATS.Connections is
       Subject : String;
       Data    : String;
       Timeout : Duration;
-      Reply   : out Messages.Message)
-   is
+      Reply   : out Messages.Message) is
    begin
       Raise_On (Request (C, Subject, Data, Timeout, Reply));
    end Request;
@@ -437,6 +450,8 @@ package body NATS.Connections is
    end Reply;
 
    procedure Disconnect (C : in out Connection) is
+      Lock : GNATCOLL.Locks.Scoped_Lock (Package_Lock'Access)
+      with Unreferenced;
    begin
       if not Live (C) then
          return;
@@ -449,9 +464,11 @@ package body NATS.Connections is
 
    overriding
    procedure Finalize (C : in out Connection) is
+      Lock : GNATCOLL.Locks.Scoped_Lock (Package_Lock'Access)
+      with Unreferenced;
    begin
       if C.C_Conn /= null then
-         C.Disconnect;
+         --          C.Disconnect;
          natsConnection_Destroy (C.C_Conn);
       end if;
       C.C_Conn := null;

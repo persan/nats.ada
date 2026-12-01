@@ -1,10 +1,15 @@
 --  Nats.Subscription body -- C interop for pull/pull subscriptions.
+with Ada.Unchecked_Conversion;
 with Interfaces;
 with Interfaces.C;
 with Interfaces.C.Strings;
 with NATS.Status_To_Thick;
 with NATS.Low_Level.nats_status_h;
 with NATS.Low_Level.nats_nats_h;
+with System;
+pragma Warnings (Off);
+with System.Bounded_Strings;
+pragma Warnings (On);
 
 package body NATS.Subscriptions is
    use NATS.Low_Level.nats_nats_h;
@@ -32,7 +37,7 @@ package body NATS.Subscriptions is
 
    function ID (S : Subscription) return Integer is
    begin
-      if not S.Live  then
+      if not S.Live then
          raise NATS_Error with "Subscription is not alive";
       end if;
       return Integer (natsSubscription_GetID (S.C_Sub));
@@ -48,15 +53,21 @@ package body NATS.Subscriptions is
 
    function Next_Msg
      (S       : in out Subscription;
-      Msg     : out NATS.Messages.Message;
+      Msg     : aliased out NATS.Messages.Message;
       Timeout : Duration := Duration'Last) return NATS.Status_Code
    is
-      Next_C : aliased natsMsg_Access;
+      Dummy_0 : String (1 .. 100);
+      Next_C  : aliased natsMsg_Access;
+      Dummy   : String (1 .. 100);
    begin
-      if not S.Live  then
+      if not S.Live then
          raise NATS_Error with "Subscription is not alive";
       end if;
 
+      if not S.Is_Valid then
+         raise NATS_Error with "Subscription is not valid";
+
+      end if;
       S.Last :=
         Status_To_Thick
           (natsSubscription_NextMsg
@@ -83,8 +94,7 @@ package body NATS.Subscriptions is
       if not Live (S) then
          raise NATS_Error with "[Error]: subscription is null";
       end if;
-      S.Last :=
-        Status_To_Thick (natsSubscription_Unsubscribe (S.C_Sub));
+      S.Last := Status_To_Thick (natsSubscription_Unsubscribe (S.C_Sub));
       Raise_On (S.Last);
    end Unsubscribe;
 
@@ -120,7 +130,7 @@ package body NATS.Subscriptions is
       Bytes : aliased Interfaces.C.int;
       St    : natsStatus;
    begin
-      if not S.Live  then
+      if not S.Live then
          raise NATS_Error with "Subscription is not alive";
       end if;
       St := natsSubscription_GetPending (S.C_Sub, Msgs'Access, Bytes'Access);
@@ -135,7 +145,7 @@ package body NATS.Subscriptions is
       Bytes : aliased Interfaces.C.int;
       St    : natsStatus;
    begin
-      if not S.Live  then
+      if not S.Live then
          raise NATS_Error with "Subscription is not alive";
       end if;
       St := natsSubscription_GetPending (S.C_Sub, Msgs'Access, Bytes'Access);
@@ -149,7 +159,7 @@ package body NATS.Subscriptions is
       D  : aliased Interfaces.Integer_64;
       St : natsStatus;
    begin
-      if not S.Live  then
+      if not S.Live then
          raise NATS_Error with "Subscription is not alive";
       end if;
       St := natsSubscription_GetDelivered (S.C_Sub, D'Access);
@@ -187,4 +197,17 @@ package body NATS.Subscriptions is
       S.C_Sub := LL;
       S.Last := Ok;
    end Set;
+   function As_Address is new
+     Ada.Unchecked_Conversion (NatsSubscription_Access, System.Address);
+   procedure Put_Image
+     (S    : in out Ada.Strings.Text_Buffers.Root_Buffer_Type'class;
+      Item : Subscription)
+   is
+      B : System.Bounded_Strings.Bounded_String (16);
+   begin
+      B.Append_Address (As_Address (Item.C_Sub));
+      S.Put ("(C_Sub =>" & B.To_String);
+      S.Put (" Last =>" & Item.Last'Image & ")");
+   end Put_Image;
+
 end NATS.Subscriptions;

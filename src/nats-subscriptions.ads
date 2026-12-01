@@ -11,8 +11,11 @@
 --  The two Next_Msg flavors (design branch 3): the function flavor returns the
 --  status code and never raises; the procedure flavor raises Nats.Error on any
 --  non-Ok outcome (including Timeout, for the "pull with deadline" case).
+with Ada.Strings;
+with Ada.Strings.Text_Buffers;
 with NATS.Messages;
 private with Ada.Finalization;
+
 package NATS.Subscriptions is
 
    type Subscription is tagged private;
@@ -29,7 +32,7 @@ package NATS.Subscriptions is
    --  `Msg` is set only on Ok. Never raises.
    function Next_Msg
      (S       : in out Subscription;
-      Msg     : out Messages.Message;
+      Msg     : aliased out Messages.Message;
       Timeout : Duration := Duration'Last) return NATS.Status_Code;
    --  Procedure flavor: raises Nats.Error on any non-Ok outcome.
    procedure Next_Msg
@@ -55,21 +58,19 @@ package NATS.Subscriptions is
    --  Outcome of the most recent operation on this subscription.
    function Last_Status (S : Subscription) return NATS.Status_Code;
 
-
-
-
    procedure Clear (S : in out Subscription);
    procedure Set (S : in out Subscription; LL : NatsSubscription_Access);
-
 
 private
 
    type Subscription is new Ada.Finalization.Controlled with record
-      C_Sub  : NatsSubscription_Access;
-      Last   : NATS.Status_Code := Ok;
-
-   end record;
-
+      C_Sub : NatsSubscription_Access;
+      Last  : NATS.Status_Code := Ok;
+   end record
+   with Put_Image => Put_Image;
+   procedure Put_Image
+     (S    : in out Ada.Strings.Text_Buffers.Root_Buffer_Type'class;
+      Item : Subscription);
    overriding
    procedure Finalize (S : in out Subscription);
 

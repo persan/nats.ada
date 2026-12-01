@@ -6,6 +6,7 @@ with NATS.Low_Level.nats_status_h;
 use Interfaces.C.Strings;
 with NATS.Status_To_Thick;
 with System;
+with Ada.Text_IO;
 
 package body NATS is
    use Low_Level.nats_nats_h;
@@ -103,15 +104,18 @@ package body NATS is
          return Interfaces.Integer_64 (D * 1000.0);
       end if;
    end To_MS;
+
    Library_Initialized : Boolean := False;
-   procedure ThreadStartedHandler (arg1 : System.Address)
+   procedure ThreadStartedHandler (Closure : System.Address)
    with Convention => C;
-   procedure ThreadStartedHandler (arg1 : System.Address) is
-      pragma Unreferenced (arg1);
+   procedure ThreadStartedHandler (Closure : System.Address) is
+      pragma Unreferenced (Closure);
       Dummy : System.Address;
    begin
       Dummy := GNAT.Threads.Register_Thread;
+      Ada.Text_IO.Put_Line (Dummy'Image);
    end ThreadStartedHandler;
+
    procedure Initialize (lockSpinCount : Natural) is
       Conf : aliased natsClientConfig;
       use Interfaces.C.Extensions;
