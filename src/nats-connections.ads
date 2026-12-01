@@ -71,18 +71,23 @@ package NATS.Connections is
    procedure Publish (C : in out Connection; Subject : String; Data : String);
 
 
-   --  Subscribe.
+
+      --  Subscribe.
    --  Pull: returns a subscription to poll with Next_Msg.
-   function Subscribe
-     (C : in out Connection; Subject : String; Queue_Group : String := "")
-      return Subscriptions.Subscription;
-   --  Push: returns a subscription that delivers to Handler.On_Data on the
+   procedure Subscribe
+     (C : in out Connection;
+      S : in out Subscriptions.Subscription;
+      Subject : String;
+      Queue_Group : String := "");
+
+      --  Push: returns a subscription that delivers to Handler.On_Data on the
    --  library thread. Keep the Handler alive while the subscription is active.
-   function Subscribe
+   procedure Subscribe
      (C           : in out Connection;
+      S : in out Subscriptions.Subscription;
       Subject     : String;
       Handler     : Handler_Access;
-      Queue_Group : String := "") return Subscriptions.Subscription;
+      Queue_Group : String := "");
 
    --  Request (branch 6, two flavors x three data flavors).
    --  Function flavor: returns the outcome (Ok, Timeout, No_Responders, ...);
@@ -152,6 +157,8 @@ package NATS.Connections is
       To   : String;
       Data : Ada.Streams.Stream_Element_Array);
 
+
+
    --  Graceful close to the server (keeps the handle for a possible reconnect).
    procedure Disconnect (C : in out Connection);
 
@@ -160,7 +167,7 @@ package NATS.Connections is
 
 private
    type Connection is new Ada.Finalization.Limited_Controlled with record
-      C_Conn  : NatsConnection_Access;
+      C_Conn  : NATSConnection_Access;
       Last    : Status_Code;
       Handler : Handler_Access;
    end record;

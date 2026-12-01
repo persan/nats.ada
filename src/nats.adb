@@ -6,7 +6,6 @@ with NATS.Low_Level.nats_status_h;
 use Interfaces.C.Strings;
 with NATS.Status_To_Thick;
 with System;
-with Ada.Text_IO;
 
 package body NATS is
    use Low_Level.nats_nats_h;
@@ -106,6 +105,7 @@ package body NATS is
    end To_MS;
 
    Library_Initialized : Boolean := False;
+
    procedure ThreadStartedHandler (Closure : System.Address)
    with Convention => C;
    procedure ThreadStartedHandler (Closure : System.Address) is
@@ -113,7 +113,6 @@ package body NATS is
       Dummy : System.Address;
    begin
       Dummy := GNAT.Threads.Register_Thread;
-      Ada.Text_IO.Put_Line (Dummy'Image);
    end ThreadStartedHandler;
 
    procedure Initialize (lockSpinCount : Natural) is
@@ -121,17 +120,18 @@ package body NATS is
       use Interfaces.C.Extensions;
 
    begin
-      Conf :=
-        (DefaultWriteDeadline        => 100,
-         LockSpinCount               => Interfaces.Integer_64 (lockSpinCount),
-         DefaultToThreadPool         => bool (True),
-         ThreadPoolMax               => 10,
-         DefaultRepliesToThreadPool  => bool (False),
-         UseSeparatePoolForReplies   => bool (True),
-         ReplyThreadPoolMax          => 10,
-         ThreadStartedHandler        => ThreadStartedHandler'Access,
-         ThreadStartedHandlerClosure => System.Null_Address);
       if not Library_Initialized then
+         Conf :=
+           (DefaultWriteDeadline        => 100,
+            LockSpinCount               =>
+              Interfaces.Integer_64 (lockSpinCount),
+            DefaultToThreadPool         => bool (True),
+            ThreadPoolMax               => 10,
+            DefaultRepliesToThreadPool  => bool (False),
+            UseSeparatePoolForReplies   => bool (True),
+            ReplyThreadPoolMax          => 10,
+            ThreadStartedHandler        => ThreadStartedHandler'Access,
+            ThreadStartedHandlerClosure => System.Null_Address);
          Raise_On (Status_To_Thick (nats_OpenWithConfig (Conf'Access)));
          Library_Initialized := True;
       end if;

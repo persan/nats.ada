@@ -40,7 +40,7 @@ begin
    Put_Line ("Listening on subject 'foo'");
    C.Connect;
    --  Using Unchecked_Access since The handler lives in the current stack frame.
-   Sub := C.Subscribe ("foo", H'Unchecked_Access);
+   C.Subscribe (Sub, "foo", H'Unchecked_Access);
    Put_Line ("-------------");
    while not H.Done loop
       delay (0.1);

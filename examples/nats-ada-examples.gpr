@@ -28,7 +28,6 @@ project NATS.Ada.Examples  is
    for Main use project'Main & ("nats-examples-replier.adb");
    for Main use project'Main & ("nats-examples-requestor.adb");
    
-   for Main use project'Main & ("nats-low_level-examples-sync_sub.adb");
    for Main use project'Main & ("nats-examples-sync_sub.adb");
 
    --  for Main use project'Main & ("nats-examples-syncsub.adb");

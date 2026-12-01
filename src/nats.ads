@@ -22,6 +22,7 @@ package NATS is
 
    --  Version of the NATS C library these bindings were generated against.
    --  Get_Version / Get_Version_Number report the RUNTIME library's values.
+
    Version       : constant String := "3.15.0";
    VersionNumber : constant := 16#03_0F_00#;
 
@@ -75,30 +76,32 @@ package NATS is
    --  The NATS-supplied description for the code (wraps natsStatus_GetText).
    function Description (C : Status_Code) return String;
 
-   --  True when the code indicates a successful outcome.
-
-
 
    procedure Initialize (lockSpinCount : Natural);
 
 
 
-   type natsMsg_Access is private;
-   type NatsSubscription_Access is private;
-   type NatsConnection_Access is private;
-   type natsHeader_Access is private;
+   type NATSMsg_Access is private;
+   type NATSSubscription_Access is private;
+   type NATSConnection_Access is private;
+   type NATSHeader_Access is private;
+   type NATSOptions_Access is private;
+
 
 private
-   type natsMsg_Access is access all NATS.Low_Level.nats_nats_h.uu_NatsMsg
+   type NATSMsg_Access is access all NATS.Low_Level.nats_nats_h.uu_NatsMsg
      with Storage_Size => 0;
-   type NatsConnection_Access is
+   type NATSConnection_Access is
      access all NATS.Low_Level.nats_nats_h.uu_NatsConnection
        with Storage_Size => 0;
-   type NatsSubscription_Access is
+   type NATSSubscription_Access is
      access all Low_Level.nats_nats_h.uu_NatsSubscription
        with Storage_Size => 0;
-   type NatsHeader_Access is
+   type NATSHeader_Access is
      access all Low_Level.nats_nats_h.Uu_NatsHeader
+       with Storage_Size => 0;
+   type NATSOptions_Access is
+     access all Low_Level.nats_nats_h.Uu_natsOptions
        with Storage_Size => 0;
 
    function To_MS (D : Duration) return Interfaces.Integer_64;

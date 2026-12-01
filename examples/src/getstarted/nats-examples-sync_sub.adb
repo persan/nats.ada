@@ -19,7 +19,7 @@ procedure NATS.Examples.Sync_Sub is
 begin
    Put_Line ("Listening on subject 'foo'");
    C.Connect;
-   Sub := C.Subscribe ("foo");
+   C.Subscribe (Sub, "foo");
 
    while Sub.Next_Msg (M, Timeout => 5.0) = NATS.Ok loop
       Put_Line

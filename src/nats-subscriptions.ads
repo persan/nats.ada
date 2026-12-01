@@ -15,10 +15,9 @@ with Ada.Strings;
 with Ada.Strings.Text_Buffers;
 with NATS.Messages;
 private with Ada.Finalization;
-
 package NATS.Subscriptions is
 
-   type Subscription is tagged private;
+   type Subscription is tagged limited private;
 
    --  The subject this subscription listens on.
    function Subject (S : Subscription) return String;
@@ -59,12 +58,12 @@ package NATS.Subscriptions is
    function Last_Status (S : Subscription) return NATS.Status_Code;
 
    procedure Clear (S : in out Subscription);
-   procedure Set (S : in out Subscription; LL : NatsSubscription_Access);
+   procedure Set (S : in out Subscription; LL : NATSSubscription_Access);
 
 private
 
-   type Subscription is new Ada.Finalization.Controlled with record
-      C_Sub : NatsSubscription_Access;
+   type Subscription is new Ada.Finalization.Limited_Controlled with record
+      C_Sub : NATSSubscription_Access;
       Last  : NATS.Status_Code := Ok;
    end record
    with Put_Image => Put_Image;

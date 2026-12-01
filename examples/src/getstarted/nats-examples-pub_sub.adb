@@ -14,20 +14,20 @@ with NATS.Messages;
 with NATS.Subscriptions;
 
 procedure NATS.Examples.Pub_Sub is
+   use Ada.Text_IO;
+
    task Sub is
       entry Start;
    end Sub;
    task Pub is
       entry Start;
    end Pub;
-   use Ada.Text_IO;
+
    task body Sub is
-      C   : Connections.Connection;
-      Sub : Subscriptions.Subscription;
-      M   : Messages.Message;
-
+      C : Connections.Connection;
+      M : Messages.Message;
+      S : Subscriptions.Subscription;
    begin
-
       accept Start;
       Put_Line ("Listening on subject 'foo'");
       delay 0.1;
@@ -35,11 +35,11 @@ procedure NATS.Examples.Pub_Sub is
       C.Connect;
       delay 0.1;
       Put_Line ("Sub.Subscribe");
-      Sub := C.Subscribe ("foo");
-      Put_Line (Sub'Image);
-      delay 2.1;
+      C.Subscribe (S, "foo");
+
+      delay 0.1;
       Put_Line ("Sub.Next_Msg");
-      while Sub.Next_Msg (M, Timeout => 5.0) = NATS.Ok loop
+      while S.Next_Msg (M, Timeout => 5.0) = NATS.Ok loop
          Put_Line
            ("Received msg: "
             & NATS.Messages.Subject (M)
@@ -49,6 +49,10 @@ procedure NATS.Examples.Pub_Sub is
       delay 0.1;
       Put_Line ("No message received within 5 s: ");
       C.Disconnect;
+   exception
+      when others =>
+         Put_Line ("Sub: Fail");
+
    end Sub;
 
    task body Pub is
@@ -67,6 +71,7 @@ procedure NATS.Examples.Pub_Sub is
       end loop;
       C.Disconnect;
    end Pub;
+
 begin
    GNAT.Exception_Traces.Trace_On (GNAT.Exception_Traces.Every_Raise);
    GNAT.Exception_Traces.Set_Trace_Decorator

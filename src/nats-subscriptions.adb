@@ -56,9 +56,7 @@ package body NATS.Subscriptions is
       Msg     : aliased out NATS.Messages.Message;
       Timeout : Duration := Duration'Last) return NATS.Status_Code
    is
-      Dummy_0 : String (1 .. 100);
-      Next_C  : aliased natsMsg_Access;
-      Dummy   : String (1 .. 100);
+      Next_C  : aliased NATSMsg_Access;
    begin
       if not S.Live then
          raise NATS_Error with "Subscription is not alive";
@@ -192,13 +190,13 @@ package body NATS.Subscriptions is
       S.Set (null);
    end Clear;
 
-   procedure Set (S : in out Subscription; LL : NatsSubscription_Access) is
+   procedure Set (S : in out Subscription; LL : NATSSubscription_Access) is
    begin
       S.C_Sub := LL;
       S.Last := Ok;
    end Set;
    function As_Address is new
-     Ada.Unchecked_Conversion (NatsSubscription_Access, System.Address);
+     Ada.Unchecked_Conversion (NATSSubscription_Access, System.Address);
    procedure Put_Image
      (S    : in out Ada.Strings.Text_Buffers.Root_Buffer_Type'class;
       Item : Subscription)

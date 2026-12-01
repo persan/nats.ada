@@ -56,9 +56,9 @@ begin
       end if;
       C.Connect (Args.Url.Get.To_String);
       if Args.Sync.Get then
-         Sub := C.Subscribe (Args.Subject.Get.To_String);
+         C.Subscribe (Sub, Args.Subject.Get.To_String);
       else
-         Sub := C.Subscribe (Args.Subject.Get.To_String, H'Unchecked_Access);
+         C.Subscribe (Sub, Args.Subject.Get.To_String, H'Unchecked_Access);
       end if;
 
       if Args.Count.Get > 0 then

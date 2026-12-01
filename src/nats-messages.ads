@@ -56,10 +56,10 @@ package NATS.Messages is
    --                 free it.
 
    procedure Clear (M : in out Message);
-   procedure Set (M : in out Message; Value : natsMsg_Access; Owned : Boolean);
+   procedure Set (M : in out Message; Value : NATSMsg_Access; Owned : Boolean);
 private
    type Message is new Ada.Finalization.Limited_Controlled with record
-      C_Msg : natsMsg_Access := null;
+      C_Msg : NATSMsg_Access := null;
       Owned : Boolean := False;
    end record
    with Put_Image => put_image;

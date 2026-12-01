@@ -215,7 +215,7 @@ package body NATS.Messages is
       M.Finalize;
    end Clear;
 
-   procedure Set (M : in out Message; Value : natsMsg_Access; Owned : Boolean)
+   procedure Set (M : in out Message; Value : NATSMsg_Access; Owned : Boolean)
    is
    begin
       M.C_Msg := Value;

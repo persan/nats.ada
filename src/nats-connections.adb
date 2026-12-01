@@ -1,5 +1,3 @@
-with Ada.Text_IO; use Ada.Text_IO;
---  Nats.Connection body -- C interop for the connection + options + callbacks.
 with Ada.Unchecked_Conversion;
 with Interfaces;
 with Interfaces.C;
@@ -38,7 +36,7 @@ package body NATS.Connections is
       Max_Reconnect  : Integer := -1)
    is
       Opts   : aliased access natsOptions;
-      Conn   : aliased NatsConnection_Access;
+      Conn   : aliased NATSConnection_Access;
       URL_C  : Interfaces.C.Strings.chars_ptr;
       Name_C : Interfaces.C.Strings.chars_ptr;
       User_C : Interfaces.C.Strings.chars_ptr;
@@ -46,13 +44,18 @@ package body NATS.Connections is
       Lock   : GNATCOLL.Locks.Scoped_Lock (Package_Lock'Access)
       with Unreferenced;
    begin
-      --  Initialize (lockSpinCount => 0);
+      Initialize (lockSpinCount => 0);
       C.Last := Status_To_Thick (natsOptions_Create (Opts'Address));
       Raise_On (C.Last);
 
-      URL_C := Interfaces.C.Strings.New_String (Url);
-      C.Last := Status_To_Thick (natsOptions_SetURL (Opts, URL_C));
-      URL_C.Free;
+      if Url = "" then
+         raise NATS_Error with "No server provided";
+      else
+         URL_C := Interfaces.C.Strings.New_String (Url);
+         C.Last := Status_To_Thick (natsOptions_SetURL (Opts, URL_C));
+         URL_C.Free;
+         Raise_On (C.Last);
+      end if;
 
       if Name /= "" then
          Name_C := Interfaces.C.Strings.New_String (Name);
@@ -69,7 +72,6 @@ package body NATS.Connections is
          User_C.Free;
          Pass_C.Free;
          Raise_On (C.Last);
-
       end if;
 
       C.Last :=
@@ -91,6 +93,7 @@ package body NATS.Connections is
       C.Last := Status_To_Thick (natsConnection_Connect (Conn'Address, Opts));
       Raise_On (C.Last);
       C.C_Conn := Conn;
+      natsOptions_Destroy (Opts);
       C.Last := Ok;
    end Connect;
 
@@ -208,16 +211,14 @@ package body NATS.Connections is
       Publish (C, Subject, Data'Address, Data'Length);
    end Publish;
 
-   function Subscribe
-     (C : in out Connection; Subject : String; Queue_Group : String := "")
-      return Subscriptions.Subscription
+   procedure Subscribe
+     (C : in out Connection; S : in out Subscriptions.Subscription; Subject : String; Queue_Group : String := "")
    is
-      Sub_C   : NatsSubscription_Access;
+      Sub_C   : NATSSubscription_Access;
       subj_c  : Interfaces.C.Strings.chars_ptr;
       queue_c : Interfaces.C.Strings.chars_ptr;
 
    begin
-      return Result : Subscriptions.Subscription do
          if not C.Live then
             raise NATS_Error with "[Error]: not connected";
          end if;
@@ -228,20 +229,19 @@ package body NATS.Connections is
               Status_To_Thick
                 (natsConnection_SubscribeSync
                    (Sub_C'Address, C.C_Conn, subj_c));
-            Result.Set (Sub_C);
+            S.Set (Sub_C);
          else
             queue_c := Interfaces.C.Strings.New_String (Queue_Group);
             C.Last :=
               Status_To_Thick
                 (natsConnection_QueueSubscribeSync
                    (Sub_C'Address, C.C_Conn, subj_c, queue_c));
-            Result.Set (Sub_C);
+            S.Set (Sub_C);
             queue_c.Free;
          end if;
          subj_c.Free;
 
          Raise_On (C.Last);
-      end return;
    end Subscribe;
 
    procedure MsgHandler
@@ -255,22 +255,22 @@ package body NATS.Connections is
         As_Connetion_Access (Ada_Connection);
       Msg        : Messages.Message;
    begin
-      Msg.Set (natsMsg_Access (C_Mag), True);
+      Msg.Set (NATSMsg_Access (C_Mag), True);
       Connection.Handler.On_Data (Msg);
    end MsgHandler;
 
-   function Subscribe
+   procedure Subscribe
      (C           : in out Connection;
+      S : in out Subscriptions.Subscription;
       Subject     : String;
       Handler     : Handler_Access;
-      Queue_Group : String := "") return Subscriptions.Subscription
+      Queue_Group : String := "")
    is
-      Sub_C   : aliased NatsSubscription_Access;
+      Sub_C   : aliased NATSSubscription_Access;
       subj_c  : Interfaces.C.Strings.chars_ptr;
       queue_c : Interfaces.C.Strings.chars_ptr;
 
    begin
-      return Result : Subscriptions.Subscription do
          if not Live (C) then
             raise NATS_Error with "[Error]: not connected";
          end if;
@@ -298,8 +298,7 @@ package body NATS.Connections is
             queue_c.Free;
          end if;
          subj_c.Free;
-         Result.Set (Sub_C);
-      end return;
+         S.Set (Sub_C);
    end Subscribe;
 
    function Request
@@ -310,7 +309,7 @@ package body NATS.Connections is
       Timeout     : Duration;
       Reply       : out Messages.Message) return NATS.Status_Code
    is
-      Reply_C : aliased natsMsg_Access;
+      Reply_C : aliased NATSMsg_Access;
       subj_c  : Interfaces.C.Strings.chars_ptr;
    begin
       if not Live (C) then
@@ -387,7 +386,7 @@ package body NATS.Connections is
       Data      : Ada.Streams.Stream_Element_Array;
       Reply_Sub : out Subscriptions.Subscription) return NATS.Status_Code
    is
-      Sub_C   : aliased NatsSubscription_Access;
+      Sub_C   : aliased NATSSubscription_Access;
       subj_c  : Interfaces.C.Strings.chars_ptr;
       inbox_c : Interfaces.C.Strings.chars_ptr;
    begin

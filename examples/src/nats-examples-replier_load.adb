@@ -34,7 +34,7 @@ begin
          Put_Line (f"Listening asynchronously on '{Args.Subject.Get}'.");
       end if;
       C.Connect (Args.Url.Get.To_String);
-      Sub := C.Subscribe (Args.Subject.Get.To_String);
+      C.Subscribe (Sub, Args.Subject.Get.To_String);
 
       if Args.Count.Get > 0 then
          Sub.Auto_Unsubscribe (Args.Count.Get);

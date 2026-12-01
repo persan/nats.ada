@@ -20,7 +20,7 @@ procedure NATS.Examples.Replier is
 begin
    Put_Line ("Listening for requests on subject 'help'");
    C.Connect;
-   Sub := C.Subscribe ("help");
+   C.Subscribe (Sub, "help");
    loop
       Code := Sub.Next_Msg (M, Timeout => 5.0);
       exit when Code /= NATS.Ok;

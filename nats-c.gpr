@@ -34,7 +34,7 @@ library project Nats.C is
    end case;
 
    package Compiler is
-      for Switches ("C") use ("-wall","-fPIE");
+      for Switches ("C") use ("-Wall","-fPIE");
    end Compiler;
 
    package Builder Extends NATS.Builder is
