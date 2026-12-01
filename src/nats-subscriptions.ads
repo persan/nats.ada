@@ -11,11 +11,11 @@
 --  The two Next_Msg flavors (design branch 3): the function flavor returns the
 --  status code and never raises; the procedure flavor raises Nats.Error on any
 --  non-Ok outcome (including Timeout, for the "pull with deadline" case).
-with Nats.Messages;
+with NATS.Messages;
 private with Ada.Finalization;
-package Nats.Subscriptions is
+package NATS.Subscriptions is
 
-   type Subscription is tagged  private;
+   type Subscription is tagged private;
 
    --  The subject this subscription listens on.
    function Subject (S : Subscription) return String;
@@ -27,16 +27,21 @@ package Nats.Subscriptions is
    --    Duration'Last blocks until a message arrives.
    --  Function flavor: returns the outcome (Ok, Timeout, No_Responders, ...).
    --  `Msg` is set only on Ok. Never raises.
-   function Next_Msg (S : in out Subscription; Msg : out Messages.Message;
-                      Timeout : Duration := Duration'Last) return Nats.Status_Code;
+   function Next_Msg
+     (S       : in out Subscription;
+      Msg     : out Messages.Message;
+      Timeout : Duration := Duration'Last) return NATS.Status_Code;
    --  Procedure flavor: raises Nats.Error on any non-Ok outcome.
-   procedure Next_Msg (S : in out Subscription; Msg : out Messages.Message;
-                       Timeout : Duration := Duration'Last);
+   procedure Next_Msg
+     (S       : in out Subscription;
+      Msg     : out Messages.Message;
+      Timeout : Duration := Duration'Last);
 
    --  Stop receiving new messages (queued ones may still be delivered).
    procedure Unsubscribe (S : in out Subscription);
    --  Deliver at most Max_Messages, then unsubscribe automatically.
-   procedure Auto_Unsubscribe (S : in out Subscription; Max_Messages : Positive);
+   procedure Auto_Unsubscribe
+     (S : in out Subscription; Max_Messages : Positive);
 
    --  Counters.
    function Queued_Messages (S : Subscription) return Natural;
@@ -48,20 +53,27 @@ package Nats.Subscriptions is
    procedure Drain (S : in out Subscription);
 
    --  Outcome of the most recent operation on this subscription.
-   function Last_Status (S : Subscription) return Nats.Status_Code;
+   function Last_Status (S : Subscription) return NATS.Status_Code;
 
-   procedure Clear (S : In out Subscription);
+
+
+
+   procedure Clear (S : in out Subscription);
    procedure Set (S : in out Subscription; LL : NatsSubscription_Access);
+
+
 private
+
    type Subscription is new Ada.Finalization.Controlled with record
-      C_Sub : NatsSubscription_Access;
-      Last  : Nats.Status_Code := OK;
+      C_Sub  : NatsSubscription_Access;
+      Last   : NATS.Status_Code := Ok;
+
    end record;
 
    overriding
    procedure Finalize (S : in out Subscription);
 
-   function Last_Status (S : Subscription) return Nats.Status_Code
+   function Last_Status (S : Subscription) return NATS.Status_Code
    is (S.Last);
 
-end Nats.Subscriptions;
+end NATS.Subscriptions;

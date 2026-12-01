@@ -5,14 +5,14 @@
 --  parameters (all defaulted), and the raising Publish flavors do the
 --  publish-or-raise dance (any NATS failure becomes Nats.NATS_Error).
 with Ada.Text_IO;
-with Nats.Connection;
+with NATS.Connections;
 
-procedure Nats.Examples.Pub_Str is
+procedure NATS.Examples.Pub_Str is
    use Ada.Text_IO;
-   C : Connection.Connection;
+   C : Connections.Connection;
 begin
    Put_Line ("Publishes a message on subject 'foo'");
    C.Connect;
    C.Publish ("foo", "hello!");
    C.Disconnect;
-end Nats.Examples.Pub_Str;
+end NATS.Examples.Pub_Str;

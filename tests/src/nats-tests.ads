@@ -1,3 +1,3 @@
-package Nats.Tests is
+package NATS.Tests is
 
 end Nats.Tests;

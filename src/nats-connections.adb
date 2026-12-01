@@ -4,11 +4,11 @@ with Interfaces;
 with Interfaces.C;
 with Interfaces.C.Strings;
 with Interfaces.C.Extensions;
-with Nats.Status_To_Thick;
+with NATS.Status_To_Thick;
 
-package body Nats.Connection is
+package body NATS.Connections is
    use type Interfaces.C.int;
-   use NATS.Low_Level.Nats_Nats_H;
+   use NATS.Low_Level.nats_nats_h;
    use Interfaces.C.Extensions;
    use Interfaces.C.Strings;
 
@@ -41,18 +41,18 @@ package body Nats.Connection is
       User_C : Interfaces.C.Strings.chars_ptr;
       Pass_C : Interfaces.C.Strings.chars_ptr;
    begin
-      Initialize (LockSpinCount => 0);
+      Initialize (lockSpinCount => 0);
       C.Last := Status_To_Thick (natsOptions_Create (Opts'Address));
       Raise_On (C.Last);
 
       URL_C := Interfaces.C.Strings.New_String (Url);
-      C.Last := Status_To_Thick (NatsOptions_SetURL (Opts, URL_C));
+      C.Last := Status_To_Thick (natsOptions_SetURL (Opts, URL_C));
       URL_C.Free;
 
       if Name /= "" then
          Name_C := Interfaces.C.Strings.New_String (Name);
          C.Last := Status_To_Thick (natsOptions_SetName (Opts, Name_C));
-         Name_C.free;
+         Name_C.Free;
          Raise_On (C.Last);
       end if;
 
@@ -69,19 +69,21 @@ package body Nats.Connection is
 
       C.Last :=
         Status_To_Thick
-          (NatsOptions_SetAllowReconnect (Opts, Bool (Reconnect)));
+          (natsOptions_SetAllowReconnect (Opts, bool (Reconnect)));
       Raise_On (C.Last);
+
       C.Last :=
         Status_To_Thick
           (natsOptions_SetReconnectWait (Opts, To_MS (Reconnect_Wait)));
       Raise_On (C.Last);
+
       C.Last :=
         Status_To_Thick
           (natsOptions_SetMaxReconnect
              (Opts, Interfaces.C.int (Max_Reconnect)));
       Raise_On (C.Last);
 
-      C.Last := Status_To_Thick (NatsConnection_Connect (Conn'Address, Opts));
+      C.Last := Status_To_Thick (natsConnection_Connect (Conn'Address, Opts));
       Raise_On (C.Last);
       C.C_Conn := Conn;
       C.Last := Ok;
@@ -105,7 +107,7 @@ package body Nats.Connection is
       if not Live (C) then
          return False;
       end if;
-      return Boolean (NatsConnection_IsReconnecting (C.C_Conn));
+      return Boolean (natsConnection_IsReconnecting (C.C_Conn));
    end Is_Reconnecting;
 
    function Client_ID (C : Connection) return Integer is
@@ -115,8 +117,8 @@ package body Nats.Connection is
          return -1;
       end if;
 
-      if Status_To_Thick (NatsConnection_GetClientID (C.C_Conn, CID'Access))
-        = OK
+      if Status_To_Thick (natsConnection_GetClientID (C.C_Conn, CID'Access))
+        = Ok
       then
          return Integer (CID);
       end if;
@@ -133,7 +135,7 @@ package body Nats.Connection is
       if P = Null_Ptr then
          return "";
       else
-         return Ret : constant STring := Interfaces.C.Strings.Value (P) do
+         return Ret : constant String := Interfaces.C.Strings.Value (P) do
             P.Free;
          end return;
       end if;
@@ -150,7 +152,7 @@ package body Nats.Connection is
    procedure Flush (C : in out Connection) is
    begin
       if not Live (C) then
-         raise Nats_Error with "[Error]: not connected";
+         raise NATS_Error with "[Error]: not connected";
       end if;
       C.Last := Status_To_Thick (natsConnection_Flush (C.C_Conn));
       Raise_On (C.Last);
@@ -165,14 +167,14 @@ package body Nats.Connection is
       subj_c : Interfaces.C.Strings.chars_ptr;
    begin
       if not Live (C) then
-         raise Nats_Error with "[Error]: not connected";
+         raise NATS_Error with "[Error]: not connected";
       end if;
       subj_c := Interfaces.C.Strings.New_String (Subject);
       C.Last :=
         Status_To_Thick
-          (NatsConnection_Publish
+          (natsConnection_Publish
              (C.C_Conn, subj_c, Data, Interfaces.C.int (Data_Length)));
-      Subj_C.free;
+      subj_c.Free;
       Raise_On (C.Last);
    end Publish;
 
@@ -194,40 +196,42 @@ package body Nats.Connection is
      (C : in out Connection; Subject : String; Queue_Group : String := "")
       return Subscriptions.Subscription
    is
-      Sub_C   : aliased access natsSubscription;
+      Sub_C   : NatsSubscription_Access;
       subj_c  : Interfaces.C.Strings.chars_ptr;
       queue_c : Interfaces.C.Strings.chars_ptr;
 
    begin
       return Result : Subscriptions.Subscription do
-         if not Live (C) then
-            raise Nats_Error with "[Error]: not connected";
+         if not  C.Live then
+            raise NATS_Error with "[Error]: not connected";
          end if;
 
          subj_c := Interfaces.C.Strings.New_String (Subject);
          if Queue_Group = "" then
             C.Last :=
               Status_To_Thick
-                (NatsConnection_SubscribeSync
+                (natsConnection_SubscribeSync
                    (Sub_C'Address, C.C_Conn, subj_c));
+            Result.Set (Sub_C);
          else
             queue_c := Interfaces.C.Strings.New_String (Queue_Group);
             C.Last :=
               Status_To_Thick
                 (natsConnection_QueueSubscribeSync
                    (Sub_C'Address, C.C_Conn, subj_c, queue_c));
-            Queue_C.Free;
+            Result.Set (Sub_C);
+            queue_c.Free;
          end if;
-         Subj_C.Free;
+         subj_c.Free;
 
          Raise_On (C.Last);
       end return;
    end Subscribe;
 
    procedure MsgHandler
-     (C_Connection   : access Nats.Low_Level.Nats_Nats_H.natsConnection;
-      C_Subscription : access Nats.Low_Level.Nats_Nats_H.natsSubscription;
-      C_Mag          : access Nats.Low_Level.Nats_Nats_H.natsMsg;
+     (C_Connection   : access NATS.Low_Level.nats_nats_h.natsConnection;
+      C_Subscription : access NATS.Low_Level.nats_nats_h.natsSubscription;
+      C_Mag          : access NATS.Low_Level.nats_nats_h.natsMsg;
       Ada_Connection : System.Address)
    is
       pragma Unreferenced (C_Connection, C_Subscription);
@@ -235,9 +239,9 @@ package body Nats.Connection is
         As_Connetion_Access (Ada_Connection);
       Msg        : Messages.Message;
    begin
-      Msg.Set (NatsMsg_Access (C_Mag), True);
+      Msg.Set (natsMsg_Access (C_Mag), True);
       Connection.Handler.On_Data (Msg);
-   end;
+   end MsgHandler;
 
    function Subscribe
      (C           : in out Connection;
@@ -252,7 +256,7 @@ package body Nats.Connection is
    begin
       return Result : Subscriptions.Subscription do
          if not Live (C) then
-            raise Nats_Error with "[Error]: not connected";
+            raise NATS_Error with "[Error]: not connected";
          end if;
          subj_c := Interfaces.C.Strings.New_String (Subject);
          if Queue_Group = "" then
@@ -275,9 +279,9 @@ package body Nats.Connection is
                     queue_c,
                     MsgHandler'Access,
                     C'Address));
-            Queue_C.Free;
+            queue_c.Free;
          end if;
-         Subj_C.Free;
+         subj_c.Free;
          Result.Set (Sub_C);
       end return;
    end Subscribe;
@@ -288,7 +292,7 @@ package body Nats.Connection is
       Data        : System.Address;
       Data_Length : Natural;
       Timeout     : Duration;
-      Reply       : out Messages.Message) return Nats.Status_Code
+      Reply       : out Messages.Message) return NATS.Status_Code
    is
       Reply_C : aliased natsMsg_Access;
       subj_c  : Interfaces.C.Strings.chars_ptr;
@@ -307,8 +311,8 @@ package body Nats.Connection is
               Data,
               Interfaces.C.int (Data_Length),
               To_MS (Timeout)));
-      Subj_C.Free;
-      if C.Last = OK then
+      subj_c.Free;
+      if C.Last = Ok then
          Reply.Set (Reply_C, True);
       end if;
       return C.Last;
@@ -319,7 +323,7 @@ package body Nats.Connection is
       Subject : String;
       Data    : Ada.Streams.Stream_Element_Array;
       Timeout : Duration;
-      Reply   : out Messages.Message) return Nats.Status_Code
+      Reply   : out Messages.Message) return NATS.Status_Code
    is (Request (C, Subject, Data'Address, Data'Length, Timeout, Reply));
 
    function Request
@@ -327,7 +331,7 @@ package body Nats.Connection is
       Subject : String;
       Data    : String;
       Timeout : Duration;
-      Reply   : out Messages.Message) return Nats.Status_Code
+      Reply   : out Messages.Message) return NATS.Status_Code
    is (Request (C, Subject, Data'Address, Data'Length, Timeout, Reply));
 
    procedure Request
@@ -338,10 +342,8 @@ package body Nats.Connection is
       Timeout     : Duration;
       Reply       : out Messages.Message)
    is
-      Code : constant Nats.Status_Code :=
-        Request (C, Subject, Data, Data_Length, Timeout, Reply);
    begin
-      Raise_On (Code);
+      Raise_On (Request (C, Subject, Data, Data_Length, Timeout, Reply));
    end Request;
 
    procedure Request
@@ -351,10 +353,8 @@ package body Nats.Connection is
       Timeout : Duration;
       Reply   : out Messages.Message)
    is
-      Code : constant Nats.Status_Code :=
-        Request (C, Subject, Data, Timeout, Reply);
    begin
-      Raise_On (Code);
+      Raise_On (Request (C, Subject, Data, Timeout, Reply));
    end Request;
 
    procedure Request
@@ -364,17 +364,15 @@ package body Nats.Connection is
       Timeout : Duration;
       Reply   : out Messages.Message)
    is
-      Code : constant Nats.Status_Code :=
-        Request (C, Subject, Data, Timeout, Reply);
    begin
-      Raise_On (Code);
+      Raise_On (Request (C, Subject, Data, Timeout, Reply));
    end Request;
 
    function PublishRequest
      (C         : in out Connection;
       Subject   : String;
       Data      : Ada.Streams.Stream_Element_Array;
-      Reply_Sub : out Subscriptions.Subscription) return Nats.Status_Code
+      Reply_Sub : out Subscriptions.Subscription) return NATS.Status_Code
    is
       Sub_C   : aliased NatsSubscription_Access;
       subj_c  : Interfaces.C.Strings.chars_ptr;
@@ -386,7 +384,7 @@ package body Nats.Connection is
 
       --  1. Create the inbox.
       C.Last := Status_To_Thick (natsInbox_Create (inbox_c'Address));
-      if C.Last /= OK then
+      if C.Last /= Ok then
          Reply_Sub.Clear;
          return C.Last;
       end if;
@@ -396,8 +394,8 @@ package body Nats.Connection is
       C.Last :=
         Status_To_Thick
           (natsConnection_SubscribeSync (Sub_C'Address, C.C_Conn, inbox_c));
-      if C.Last /= OK then
-         Reply_Sub.clear;
+      if C.Last /= Ok then
+         Reply_Sub.Clear;
          return C.Last;
       end if;
 
@@ -405,13 +403,13 @@ package body Nats.Connection is
       subj_c := Interfaces.C.Strings.New_String (Subject);
       C.Last :=
         Status_To_Thick
-          (NatsConnection_PublishRequest
+          (natsConnection_PublishRequest
              (C.C_Conn,
               subj_c,
               inbox_c,
               Data'Address,
               Interfaces.C.int (Data'Length)));
-      Subj_C.Free;
+      subj_c.Free;
       Reply_Sub.Set (Sub_C);
       return C.Last;
    end PublishRequest;
@@ -443,10 +441,10 @@ package body Nats.Connection is
       if not Live (C) then
          return;
       end if;
-      NatsConnection_Close (C.C_Conn);
+      natsConnection_Close (C.C_Conn);
    end Disconnect;
 
-   function Last_Status (C : Connection) return Nats.Status_Code
+   function Last_Status (C : Connection) return NATS.Status_Code
    is (C.Last);
 
    overriding
@@ -454,10 +452,10 @@ package body Nats.Connection is
    begin
       if C.C_Conn /= null then
          C.Disconnect;
-         NatsConnection_Destroy (C.C_Conn);
+         natsConnection_Destroy (C.C_Conn);
       end if;
       C.C_Conn := null;
       C.Last := Ok;
    end Finalize;
 
-end Nats.Connection;
+end NATS.Connections;

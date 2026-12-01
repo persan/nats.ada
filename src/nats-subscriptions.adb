@@ -2,29 +2,19 @@
 with Interfaces;
 with Interfaces.C;
 with Interfaces.C.Strings;
-with Nats.Status_To_Thick;
+with NATS.Status_To_Thick;
 with NATS.Low_Level.nats_status_h;
-with Nats.Low_Level.Nats_Nats_H;
+with NATS.Low_Level.nats_nats_h;
 
-package body Nats.Subscriptions is
+package body NATS.Subscriptions is
    use NATS.Low_Level.nats_nats_h;
-   Use NATS.Low_Level.nats_status_h;
+   use NATS.Low_Level.nats_status_h;
    use type Interfaces.C.int;
    use type Interfaces.Integer_64;
    use Interfaces.C.Strings;
 
    function Live (S : Subscription) return Boolean
    is (S.C_Sub /= null);
-
-   --  Seconds -> C milliseconds; a negative duration means "block forever".
-   function To_MS (D : Duration) return Interfaces.Integer_64 is
-   begin
-      if D = Duration'Last then
-         return -1;
-      else
-         return Interfaces.Integer_64 (D * 1000.0);
-      end if;
-   end To_MS;
 
    function Subject (S : Subscription) return String is
       P : Interfaces.C.Strings.chars_ptr;
@@ -42,8 +32,8 @@ package body Nats.Subscriptions is
 
    function ID (S : Subscription) return Integer is
    begin
-      if not Live (S) then
-         return -1;
+      if not S.Live  then
+         raise NATS_Error with "Subscription is not alive";
       end if;
       return Integer (natsSubscription_GetID (S.C_Sub));
    end ID;
@@ -58,22 +48,21 @@ package body Nats.Subscriptions is
 
    function Next_Msg
      (S       : in out Subscription;
-      Msg     : out Nats.Messages.Message;
-      Timeout : Duration := Duration'Last) return Nats.Status_Code
+      Msg     : out NATS.Messages.Message;
+      Timeout : Duration := Duration'Last) return NATS.Status_Code
    is
       Next_C : aliased natsMsg_Access;
    begin
-      if not S.Live then
-         Msg.Clear;
-         return Error;
+      if not S.Live  then
+         raise NATS_Error with "Subscription is not alive";
       end if;
 
       S.Last :=
         Status_To_Thick
-          (NatsSubscription_NextMsg
+          (natsSubscription_NextMsg
              (Next_C'Address, S.C_Sub, To_MS (Timeout)));
 
-      if S.Last = OK then
+      if S.Last = Ok then
          Msg.Set (Next_C, Owned => True);
       else
          Msg.Clear;
@@ -83,7 +72,7 @@ package body Nats.Subscriptions is
 
    procedure Next_Msg
      (S       : in out Subscription;
-      Msg     : out Nats.Messages.Message;
+      Msg     : out NATS.Messages.Message;
       Timeout : Duration := Duration'Last) is
    begin
       Raise_On (Next_Msg (S, Msg, Timeout));
@@ -92,7 +81,7 @@ package body Nats.Subscriptions is
    procedure Unsubscribe (S : in out Subscription) is
    begin
       if not Live (S) then
-         raise Nats_Error with "[Error]: subscription is null";
+         raise NATS_Error with "[Error]: subscription is null";
       end if;
       S.Last :=
         Status_To_Thick (natsSubscription_Unsubscribe (S.C_Sub));
@@ -103,18 +92,18 @@ package body Nats.Subscriptions is
      (S : in out Subscription; Max_Messages : Positive) is
    begin
       if not Live (S) then
-         raise Nats_Error with "[Error]: subscription is null";
+         raise NATS_Error with "[Error]: subscription is null";
       end if;
       S.Last :=
         Status_To_Thick
-          (NatsSubscription_AutoUnsubscribe
+          (natsSubscription_AutoUnsubscribe
              (S.C_Sub, Interfaces.C.int (Max_Messages)));
       Raise_On (S.Last);
    end Auto_Unsubscribe;
 
    function Queued_Messages (S : Subscription) return Natural is
       Q  : aliased Interfaces.Unsigned_64;
-      St : NatsStatus;
+      St : natsStatus;
    begin
       if not Live (S) then
          return 0;
@@ -131,8 +120,8 @@ package body Nats.Subscriptions is
       Bytes : aliased Interfaces.C.int;
       St    : natsStatus;
    begin
-      if not Live (S) then
-         return 0;
+      if not S.Live  then
+         raise NATS_Error with "Subscription is not alive";
       end if;
       St := natsSubscription_GetPending (S.C_Sub, Msgs'Access, Bytes'Access);
       if St /= NATS_OK or else Msgs < 0 then
@@ -146,8 +135,8 @@ package body Nats.Subscriptions is
       Bytes : aliased Interfaces.C.int;
       St    : natsStatus;
    begin
-      if not Live (S) then
-         return 0;
+      if not S.Live  then
+         raise NATS_Error with "Subscription is not alive";
       end if;
       St := natsSubscription_GetPending (S.C_Sub, Msgs'Access, Bytes'Access);
       if St /= NATS_OK or else Bytes < 0 then
@@ -160,8 +149,8 @@ package body Nats.Subscriptions is
       D  : aliased Interfaces.Integer_64;
       St : natsStatus;
    begin
-      if not Live (S) then
-         return 0;
+      if not S.Live  then
+         raise NATS_Error with "Subscription is not alive";
       end if;
       St := natsSubscription_GetDelivered (S.C_Sub, D'Access);
       if St /= NATS_OK or else D < 0 then
@@ -173,7 +162,7 @@ package body Nats.Subscriptions is
    procedure Drain (S : in out Subscription) is
    begin
       if not Live (S) then
-         raise Nats_Error with "[Error]: subscription is null";
+         raise NATS_Error with "[Error]: subscription is null";
       end if;
       S.Last := Status_To_Thick (natsSubscription_Drain (S.C_Sub));
       Raise_On (S.Last);
@@ -183,19 +172,19 @@ package body Nats.Subscriptions is
    procedure Finalize (S : in out Subscription) is
    begin
       if S.C_Sub /= null then
-         NatsSubscription_Destroy (S.C_Sub);
+         natsSubscription_Destroy (S.C_Sub);
       end if;
       S.Clear;
    end Finalize;
 
-   procedure Clear (S : In out Subscription) is
+   procedure Clear (S : in out Subscription) is
    begin
       S.Set (null);
-   end;
+   end Clear;
 
    procedure Set (S : in out Subscription; LL : NatsSubscription_Access) is
    begin
       S.C_Sub := LL;
-      S.Last := OK;
-   end;
-end Nats.Subscriptions;
+      S.Last := Ok;
+   end Set;
+end NATS.Subscriptions;

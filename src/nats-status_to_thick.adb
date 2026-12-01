@@ -1,9 +1,9 @@
 
 
-function Nats.Status_To_Thick
-  (S : NATS.Low_Level.nats_status_h.natsStatus) return Nats.Status_Code
+function NATS.Status_To_Thick
+  (S : NATS.Low_Level.nats_status_h.natsStatus) return NATS.Status_Code
 is
-   use NATS.Low_Level.Nats_Status_H;
+   use NATS.Low_Level.nats_status_h;
 begin
    case S is
       when NATS_OK                         =>
@@ -129,4 +129,4 @@ begin
       when NATS_MAX_STATUS_VALUE           =>
          return Max_Status_Value;
    end case;
-end Nats.Status_To_Thick;
+end NATS.Status_To_Thick;

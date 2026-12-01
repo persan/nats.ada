@@ -6,8 +6,8 @@
 --  key may appear several times, each with its own value). The order of
 --  (Key, Value) pairs is the materialized order (grouped by key, keys in
 --  first-seen order) when produced from a received message.
-with Nats.String_Vectors;
-package Nats.Headers is
+with NATS.String_Vectors;
+package NATS.Headers is
 
    --  A vector of header strings (also the return type of Get_All).
 
@@ -48,4 +48,4 @@ private
       Entries : String_Vectors.Vector;  -- flat: K1, V1, K2, V2, ...
    end record;
 
-end Nats.Headers;
+end NATS.Headers;

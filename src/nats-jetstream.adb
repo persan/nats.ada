@@ -1,5 +1,5 @@
-package body Nats.JetStream is
+package body NATS.JetStream is
 
-   
 
-end Nats.JetStream;
+
+end NATS.JetStream;

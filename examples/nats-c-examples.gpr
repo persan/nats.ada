@@ -1,0 +1,47 @@
+with "../nats.gpr";
+with "../nats-c.gpr";
+project NATS.C.Examples is
+
+   ROOT := NATS'Project_dir & "nats.c/examples";
+
+   for Languages use ("C");
+   for Object_Dir use ".obj-c";
+   for Exec_Dir use "bin.c";
+   for Source_Dirs use (ROOT);
+
+
+   for Main use project'Main & ("connect.c");
+   for Main use project'Main & ("js-pub.c");
+   for Main use project'Main & ("js-sub.c");
+   for Main use project'Main & ("kv-get-async.c");
+   --  for Main use project'Main & ("libevent-pub.c");
+   --  for Main use project'Main & ("libevent-sub.c");
+   --  for Main use project'Main & ("libuv-pub.c");
+   --  for Main use project'Main & ("libuv-sub.c");
+   for Main use project'Main & ("micro-arithmetics.c");
+   for Main use project'Main & ("micro-func.c");
+   for Main use project'Main & ("micro-hello.c");
+   for Main use project'Main & ("micro-sequence.c");
+   for Main use project'Main & ("micro-stats.c");
+   for Main use project'Main & ("publisher.c");
+   for Main use project'Main & ("queuegroup.c");
+   for Main use project'Main & ("replier.c");
+   for Main use project'Main & ("requestor.c");
+   for Main use project'Main & ("subscriber.c");
+   for Main use project'Main & ("asynctimeout.c");
+   for Main use project'Main & ("kv-get-async.c");
+   for Source_Files use project'Main;
+
+   for Source_Files use project'Source_Files & ("examples.h");
+   for Source_Files use project'Source_Files & ("micro_args.h");
+
+   package Builder Extends NATS.C.Builder is
+
+   end Builder;
+
+   package Compiler Extends NATS.C.Compiler is
+
+   end Compiler;
+
+
+end NATS.C.Examples;

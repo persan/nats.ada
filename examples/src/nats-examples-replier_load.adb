@@ -12,16 +12,14 @@
 --  * natsOptions_SetSendAsap (true) has no thick equivalent yet.
 with Ada.Text_IO;
 with Ada.Calendar;
-with Nats.Connection;
-with Nats.Examples.Utils;
-with Nats.Messages;
-with Nats.Subscriptions;
-with Nats.Examples.Args;
+with NATS.Connections;
+with NATS.Messages;
+with NATS.Subscriptions;
 
-procedure Nats.Examples.Replier_Load is
+procedure NATS.Examples.Replier_Load is
    use Ada.Text_IO;
 
-   C          : Connection.Connection;
+   C          : Connections.Connection;
    Sub        : Subscriptions.Subscription;
    M          : Messages.Message;
    Code       : Status_Code;
@@ -29,32 +27,32 @@ procedure Nats.Examples.Replier_Load is
    Replies : Natural := 0;
 
 begin
-   if Args.Parser.Parse Then
-      if Args.Sync.get then
-         Put_Line (f"Listening synchronously on '{Args.Subject.get}'.");
+   if Args.Parser.Parse then
+      if Args.Sync.Get then
+         Put_Line (f"Listening synchronously on '{Args.Subject.Get}'.");
       else
-         Put_Line (f"Listening asynchronously on '{Args.Subject.get}'.");
+         Put_Line (f"Listening asynchronously on '{Args.Subject.Get}'.");
       end if;
       C.Connect (Args.Url.Get.To_String);
       Sub := C.Subscribe (Args.Subject.Get.To_String);
 
-      if Args.Count.get > 0 then
-         Sub.Auto_Unsubscribe ( Args.Count.get);
+      if Args.Count.Get > 0 then
+         Sub.Auto_Unsubscribe (Args.Count.Get);
       end if;
 
       Start := Ada.Calendar.Clock;
       loop
-         Code := Sub.Next_Msg (M, Timeout => Args.Timeout.get);
+         Code := Sub.Next_Msg (M, Timeout => Args.Timeout.Get);
          exit when Code /= Ok;
          if M.Has_Reply then
-            if Args.Print.get then
+            if Args.Print.Get then
                Put_Line (f"Got request: {M.Subject} - {M.Text}.");
             end if;
             C.Reply (M.Reply_To, "here's some help");
             Replies := Replies + 1;
-            exit when Replies = Args.Count.get;
+            exit when Replies = Args.Count.Get;
          end if;
       end loop;
-      Utils.Print_Perf ("Replied", Replies, Start);
+      Print_Perf ("Replied", Replies, Start);
    end if;
-end Nats.Examples.Replier_Load;
+end NATS.Examples.Replier_Load;

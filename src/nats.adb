@@ -1,11 +1,15 @@
+with GNAT.Threads;
+with Interfaces.C.Extensions;
 with NATS.Low_Level.nats_nats_h;
 with Interfaces.C.Strings;
 with NATS.Low_Level.nats_status_h;
 use Interfaces.C.Strings;
-with Nats.Status_To_Thick;
-package body Nats is
+with NATS.Status_To_Thick;
+with System;
+
+package body NATS is
    use Low_Level.nats_nats_h;
-   use Low_Level.Nats_Status_H;
+   use Low_Level.nats_status_h;
    use Interfaces;
    ----------------
    -- GetVersion --
@@ -13,7 +17,7 @@ package body Nats is
 
    function Get_Version return String is
    begin
-      return Nats_GetVersion.Value;
+      return nats_GetVersion.Value;
    end Get_Version;
 
    ----------------
@@ -22,7 +26,7 @@ package body Nats is
 
    function Get_Version_Number return Long_Integer is
    begin
-      return Long_Integer (Nats_GetVersionNumber);
+      return Long_Integer (nats_GetVersionNumber);
    end Get_Version_Number;
 
    Status_Code_2_NatsStatus_Maping :
@@ -73,167 +77,26 @@ package body Nats is
    ----------------
 
    function Description (C : Status_Code) return String is
-      P :  Interfaces.C.Strings.chars_ptr :=
+      P   : Interfaces.C.Strings.chars_ptr :=
         Low_Level.nats_nats_h.natsStatus_GetText
           (Status_Code_2_NatsStatus_Maping (C));
       Ret : constant String :=
-        (if
-            P = Interfaces.C.Strings.Null_Ptr
-         then
-              "(no description for " & C'Image & ")"
-         else
-              P.Value);
+        (if P = Interfaces.C.Strings.Null_Ptr
+         then "(no description for " & C'Image & ")"
+         else P.Value);
    begin
       P.Free;
       return Ret;
    end Description;
 
-   ----------
-   -- Image --
-   ----------
-
-   procedure Put_Image
-     (S : in out Ada.Strings.Text_Buffers.Root_Buffer_Type'Class;
-      C : Status_Code) is
-   begin
-      case C is
-         when Ok                         =>
-            S.Put ("Ok");
-
-         when Error                      =>
-            S.Put ("Error");
-
-         when Protocol_Error             =>
-            S.Put ("Protocol_Error");
-
-         when Io_Error                   =>
-            S.Put ("Io_Error");
-
-         when Line_Too_Long              =>
-            S.Put ("Line_Too_Long");
-
-         when Connection_Closed          =>
-            S.Put ("Connection_Closed");
-
-         when No_Server                  =>
-            S.Put ("No_Server");
-
-         when Stale_Connection           =>
-            S.Put ("Stale_Connection");
-
-         when Secure_Connection_Wanted   =>
-            S.Put ("Secure_Connection_Wanted");
-
-         when Secure_Connection_Required =>
-            S.Put ("Secure_Connection_Required");
-
-         when Connection_Disconnected    =>
-            S.Put ("Connection_Disconnected");
-
-         when Connection_Auth_Failed     =>
-            S.Put ("Connection_Auth_Failed");
-
-         when Not_Permitted              =>
-            S.Put ("Not_Permitted");
-
-         when Not_Found                  =>
-            S.Put ("Not_Found");
-
-         when Address_Missing            =>
-            S.Put ("Address_Missing");
-
-         when Invalid_Subject            =>
-            S.Put ("Invalid_Subject");
-
-         when Invalid_Arg                =>
-            S.Put ("Invalid_Arg");
-
-         when Invalid_Subscription       =>
-            S.Put ("Invalid_Subscription");
-
-         when Invalid_Timeout            =>
-            S.Put ("Invalid_Timeout");
-
-         when Illegal_State              =>
-            S.Put ("Illegal_State");
-
-         when Slow_Consumer              =>
-            S.Put ("Slow_Consumer");
-
-         when Max_Payload                =>
-            S.Put ("Max_Payload");
-
-         when Max_Delivered_Msgs         =>
-            S.Put ("Max_Delivered_Msgs");
-
-         when Insufficient_Buffer        =>
-            S.Put ("Insufficient_Buffer");
-
-         when No_Memory                  =>
-            S.Put ("No_Memory");
-
-         when Sys_Error                  =>
-            S.Put ("Sys_Error");
-
-         when Timeout                    =>
-            S.Put ("Timeout");
-
-         when Failed_To_Initialize       =>
-            S.Put ("Failed_To_Initialize");
-
-         when Not_Initialized            =>
-            S.Put ("Not_Initialized");
-
-         when Ssl_Error                  =>
-            S.Put ("Ssl_Error");
-
-         when No_Server_Support          =>
-            S.Put ("No_Server_Support");
-
-         when Not_Yet_Connected          =>
-            S.Put ("Not_Yet_Connected");
-
-         when Draining                   =>
-            S.Put ("Draining");
-
-         when Invalid_Queue_Name         =>
-            S.Put ("Invalid_Queue_Name");
-
-         when No_Responders              =>
-            S.Put ("No_Responders");
-
-         when Mismatch                   =>
-            S.Put ("Mismatch");
-
-         when Missed_Heartbeat           =>
-            S.Put ("Missed_Heartbeat");
-
-         when Limit_Reached              =>
-            S.Put ("Limit_Reached");
-
-         when Pin_Id_Mismatch            =>
-            S.Put ("Pin_Id_Mismatch");
-
-         when Invalid_Config             =>
-            S.Put ("Invalid_Config");
-
-         when Max_Status_Value           =>
-            S.Put ("Max_Status_Value");
-      end case;
-   end Put_Image;
-
-
-
    procedure Raise_On (Code : Status_Code) is
    begin
-      if Code /= OK then
-         raise Nats_Error
-           with "[" & Code'Image
-           & "]: " & Code.Description;
+      if Code /= Ok then
+         raise NATS_Error with "[" & Code'Image & "]: " & Code.Description;
       end if;
    end Raise_On;
 
-      function To_MS (D : Duration) return Interfaces.Integer_64 is
+   function To_MS (D : Duration) return Interfaces.Integer_64 is
    begin
       if D < 0.0 then
          return -1;
@@ -242,12 +105,33 @@ package body Nats is
       end if;
    end To_MS;
    Library_Initialized : Boolean := False;
-
-   procedure Initialize (lockSpinCount : natural) is
+   procedure ThreadStartedHandler (arg1 : System.Address)
+   with Convention => C;
+   procedure ThreadStartedHandler (arg1 : System.Address) is
+      pragma Unreferenced (arg1);
+      Dummy : System.Address;
    begin
+      Dummy := GNAT.Threads.Register_Thread;
+   end ThreadStartedHandler;
+   procedure Initialize (lockSpinCount : Natural) is
+      Conf : aliased natsClientConfig;
+      use Interfaces.C.Extensions;
+
+   begin
+      Conf :=
+        (DefaultWriteDeadline        => 100,
+         LockSpinCount               => Interfaces.Integer_64 (lockSpinCount),
+         DefaultToThreadPool         => bool (True),
+         ThreadPoolMax               => 10,
+         DefaultRepliesToThreadPool  => bool (False),
+         UseSeparatePoolForReplies   => bool (True),
+         ReplyThreadPoolMax          => 10,
+         ThreadStartedHandler        => ThreadStartedHandler'Access,
+         ThreadStartedHandlerClosure => System.Null_Address);
       if not Library_Initialized then
-         Raise_On (Status_To_Thick (nats_Open (Interfaces.Integer_64(LockSpinCount))));
+         Raise_On (Status_To_Thick (nats_OpenWithConfig (Conf'Access)));
          Library_Initialized := True;
       end if;
-   end;
-end Nats;
+   end Initialize;
+
+end NATS;

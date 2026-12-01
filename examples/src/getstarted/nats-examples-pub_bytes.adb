@@ -5,11 +5,11 @@
 --  flavor (branch 5). The payload is a copied, fixed-size Ada array.
 with Ada.Text_IO;
 with Ada.Streams;
-with Nats.Connection;
+with NATS.Connections;
 
-procedure Nats.Examples.Pub_Bytes is
+procedure NATS.Examples.Pub_Bytes is
    use Ada.Text_IO;
-   C    : Connection.Connection;
+   C    : Connections.Connection;
    Data : constant Ada.Streams.Stream_Element_Array :=
      [104, 101, 108, 108, 111, 33];  --  "hello!"
 begin
@@ -17,4 +17,4 @@ begin
    C.Connect;
    C.Publish ("foo", Data);
    C.Disconnect;
-end Nats.Examples.Pub_Bytes;
+end NATS.Examples.Pub_Bytes;

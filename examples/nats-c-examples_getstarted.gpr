@@ -1,0 +1,18 @@
+with "../nats.gpr";
+with "../nats-c.gpr";
+project NATS.c.Examples_getstarted  is
+   for Languages use ("C");
+   for Source_Dirs use ("src/**");
+   for Object_Dir use ".obj-c";
+   for Exec_Dir use "bin.c";
+   ROOT := NATS'Project_dir & "nats.c/examples/getstarted";
+   for Source_Dirs use (ROOT);
+   for Main use project'Main & ("asyncsub.c");
+   for Main use project'Main & ("headers.c");
+   for Main use project'Main & ("pubbytes.c");
+   for Main use project'Main & ("pubmsg.c");
+   for Main use project'Main & ("pubstr.c");
+   for Main use project'Main & ("replier.c");
+   for Main use project'Main & ("requestor.c");
+   for Main use project'Main & ("syncsub.c");
+end NATS.C.Examples_getstarted;

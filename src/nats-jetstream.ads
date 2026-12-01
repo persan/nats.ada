@@ -1,5 +1,5 @@
 --  Dummy placeholder
-package Nats.JetStream is
+package NATS.JetStream is
    pragma Elaborate_Body;
 
-end Nats.JetStream;
+end NATS.JetStream;

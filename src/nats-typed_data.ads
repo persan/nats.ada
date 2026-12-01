@@ -9,7 +9,7 @@
 --  dynamic sizing is needed at the call sites. The published / requested wire
 --  form is exactly the bytes your codec produces.
 with Ada.Streams;
-with Nats.Connection;
+with NATS.Connections;
 
 generic
    type Data_Type is private;
@@ -27,7 +27,7 @@ generic
        (Value  : out Data_Type;
         Buffer : Ada.Streams.Stream_Element_Array) is <>;
 
-package Nats.Typed_Data
+package NATS.Typed_Data
 is
 
    --  Round-trip helpers (thin wrappers over the codec).
@@ -36,7 +36,7 @@ is
 
    --  Typed publish: Encode(Value) is published on `Subject`.
    procedure Publish
-     (C       : in out Nats.Connection.Connection;
+     (C       : in out NATS.Connections.Connection;
       Subject : String;
       Value   : Data_Type);
 
@@ -44,16 +44,16 @@ is
    --  Decode'd into `Reply`. Function flavor never raises; procedure flavor
    --  raises Nats.Error on any non-Ok outcome.
    function Request
-     (C       : in out Nats.Connection.Connection;
+     (C       : in out NATS.Connections.Connection;
       Subject : String;
       Value   : Data_Type;
       Timeout : Duration;
-      Reply   : out Data_Type) return Nats.Status_Code;
+      Reply   : out Data_Type) return NATS.Status_Code;
    procedure Request
-     (C       : in out Nats.Connection.Connection;
+     (C       : in out NATS.Connections.Connection;
       Subject : String;
       Value   : Data_Type;
       Timeout : Duration;
       Reply   : out Data_Type);
 
-end Nats.Typed_Data;
+end NATS.Typed_Data;

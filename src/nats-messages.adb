@@ -8,16 +8,16 @@ with Interfaces.C;
 with Interfaces.C.Strings;
 with Interfaces.C.Extensions;
 with NATS.Low_Level.nats_nats_h;
-with Nats.Status_To_Thick;
+with NATS.Status_To_Thick;
 with System.CRTL;
 
-package body Nats.Messages is
+package body NATS.Messages is
    use type Interfaces.C.int;
-   use NATS.Low_Level.Nats_Nats_H;
+   use NATS.Low_Level.nats_nats_h;
    use Interfaces.C.Strings;
    use Ada.Streams;
    use System;
-   use type Interfaces.C.Size_T;
+   use type Interfaces.C.size_t;
 
    --  Raw C memory helpers (renamed to avoid clashing with Ada identifiers).
    function C_Memcpy
@@ -62,7 +62,7 @@ package body Nats.Messages is
    function Has_Reply (M : Message) return Boolean
    is (Reply_To (M) /= "");
    function As_System_Address is new
-     Ada.Unchecked_Conversion (Interfaces.C.Strings.Chars_Ptr, System.Address);
+     Ada.Unchecked_Conversion (Interfaces.C.Strings.chars_ptr, System.Address);
 
    function Data_Address (M : Message) return System.Address is
       P : Interfaces.C.Strings.chars_ptr;
@@ -121,7 +121,7 @@ package body Nats.Messages is
    end Text;
 
    --  Materialize the C header map into a value-copied Nats.Headers.
-   function Headers (M : Message) return Nats.Headers.Headers is
+   function Headers (M : Message) return NATS.Headers.Headers is
       KeysAdr          : aliased System.Address;
       ValAdr           : aliased System.Address;
       NKeys            : aliased Interfaces.C.int;
@@ -140,16 +140,16 @@ package body Nats.Messages is
       St : Status_Code;
       Dummy : System.Address;
    begin
-      return Result : Nats.Headers.Headers do
+      return Result : NATS.Headers.Headers do
          if Live (M) then
             St :=
               Status_To_Thick
-                (NatsMsgHeader_Keys (M.C_Msg, KeysAdr'Address, NKeys'Access));
+                (natsMsgHeader_Keys (M.C_Msg, KeysAdr'Address, NKeys'Access));
 
-            if St = OK or else NKeys > 0 then
+            if St = Ok or else NKeys > 0 then
 
                K := Interfaces.C.int'Min (NKeys, Max_K);
-               Dummy:=C_Memcpy
+               Dummy := C_Memcpy
                  (Key_Buf'Address,
                   KeysAdr,
                   Interfaces.C.size_t (K) * Ptr_Size);
@@ -163,9 +163,10 @@ package body Nats.Messages is
                        Status_To_Thick
                          (natsMsgHeader_Values
                             (M.C_Msg, Key_C, ValAdr'Address, NVals'Access));
-                     if St = OK and then NVals > 0 then
+                     if St = Ok and then NVals > 0 then
                         V := Interfaces.C.int'Min (NVals, Max_V);
-                       Dummy:= C_Memcpy
+                        Dummy :=
+                          C_Memcpy
                           (Val_Buf'Address,
                            ValAdr,
                            Interfaces.C.size_t (V) * Ptr_Size);
@@ -173,7 +174,7 @@ package body Nats.Messages is
                            if Val_Buf (J) /= Null_Ptr then
                               Val_Str :=
                                 Interfaces.C.Strings.Value (Val_Buf (J));
-                              Nats.Headers.Append (Result, Key_Str, Val_Str);
+                              NATS.Headers.Append (Result, Key_Str, Val_Str);
                            end if;
                         end loop;
                         System.CRTL.free (ValAdr);
@@ -203,7 +204,7 @@ package body Nats.Messages is
      procedure Finalize (M : in out Message) is
    begin
       if M.Owned and then M.C_Msg /= null then
-         NatsMsg_Destroy (M.C_Msg);
+         natsMsg_Destroy (M.C_Msg);
       end if;
       M.C_Msg := null;
       M.Owned := False;
@@ -211,15 +212,21 @@ package body Nats.Messages is
 
    procedure Clear (M : in out Message) is
    begin
-      M.C_Msg := null;
-      M.Owned := False;
-   end;
+      M.Finalize;
+   end Clear;
 
-   procedure Set (M : in out Message; Value : NatsMsg_Access; Owned : Boolean)
+   procedure Set (M : in out Message; Value : natsMsg_Access; Owned : Boolean)
    is
    begin
       M.C_Msg := Value;
       M.Owned := Owned;
-   end;
+   end Set;
+   procedure Put_Image
+     (S : in out Ada.Strings.Text_Buffers.Root_Buffer_Type'Class; V : Message) is
+   begin
+      S.Put (V.Subject);
+      S.Put ("=>");
+      S.Put (V.Text);
+   end Put_Image;
 
-end Nats.Messages;
+end NATS.Messages;

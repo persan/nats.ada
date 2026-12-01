@@ -11,11 +11,11 @@
 --
 --  Every raising operation in the thick layer raises `Nats.Error`, whose
 --  message is "[<Status_Code>]: <description>".
-wIth Ada.Strings.Text_Buffers;
 limited private  with Nats.Low_Level.Nats_Nats_H;
-prIvate with Interfaces;
+private with Interfaces;
 
-package Nats is
+package NATS is
+
 
    --  The single exception for the thick layer (design branch 3).
    NATS_Error : exception;
@@ -69,12 +69,8 @@ package Nats is
       Limit_Reached,
       Pin_Id_Mismatch,
       Invalid_Config,
-      Max_Status_Value)
-     with Put_Image => Put_Image;
+      Max_Status_Value);
 
-   procedure Put_Image
-     (S : in out Ada.Strings.Text_Buffers.Root_Buffer_Type'Class;
-      C : Status_Code);
 
    --  The NATS-supplied description for the code (wraps natsStatus_GetText).
    function Description (C : Status_Code) return String;
@@ -82,7 +78,8 @@ package Nats is
    --  True when the code indicates a successful outcome.
 
 
-   procedure Initialize (lockSpinCount : natural);
+
+   procedure Initialize (lockSpinCount : Natural);
 
 
 
@@ -92,19 +89,19 @@ package Nats is
    type natsHeader_Access is private;
 
 private
-   type natsMsg_Access is access all Nats.Low_Level.Nats_Nats_H.uu_NatsMsg
+   type natsMsg_Access is access all NATS.Low_Level.nats_nats_h.uu_NatsMsg
      with Storage_Size => 0;
    type NatsConnection_Access is
-     access all Nats.Low_Level.Nats_Nats_H.uu_NatsConnection
+     access all NATS.Low_Level.nats_nats_h.uu_NatsConnection
        with Storage_Size => 0;
    type NatsSubscription_Access is
-     access all Low_Level.Nats_Nats_H.uu_NatsSubscription
+     access all Low_Level.nats_nats_h.uu_NatsSubscription
        with Storage_Size => 0;
    type NatsHeader_Access is
-     access all Low_Level.Nats_Nats_H.Uu_NatsHeader
+     access all Low_Level.nats_nats_h.Uu_NatsHeader
        with Storage_Size => 0;
 
    function To_MS (D : Duration) return Interfaces.Integer_64;
    procedure Raise_On (Code : Status_Code);
 
-end Nats;
+end NATS;

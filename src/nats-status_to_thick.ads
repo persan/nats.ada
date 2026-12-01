@@ -5,6 +5,6 @@
 --  types in this (non-user-facing) spec.
 with NATS.Low_Level.nats_status_h;
 
-private function Nats.Status_To_Thick
+private function NATS.Status_To_Thick
   (S : NATS.Low_Level.nats_status_h.natsStatus)
-     return Nats.Status_Code;
+     return NATS.Status_Code;

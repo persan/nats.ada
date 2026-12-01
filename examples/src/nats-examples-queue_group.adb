@@ -8,25 +8,22 @@
 --  equivalent yet (see TODO.md), so the subscription counters are printed.
 with Ada.Text_IO;
 with Ada.Calendar;
-with Nats;
-with Nats.Connection;
-with Nats.Examples.Utils;
-with Nats.Messages;
-with Nats.Subscriptions;
-with Nats.Examples.Args;
+with NATS.Connections;
+with NATS.Messages;
+with NATS.Subscriptions;
+with NATS.Examples.Args;
 
-procedure Nats.Examples.Queue_Group is
+procedure NATS.Examples.Queue_Group is
    use Ada.Text_IO;
-   use Nats.Examples.Utils;
 
-   C          : Connection.Connection;
+   C          : Connections.Connection;
    Sub        : Subscriptions.Subscription;
    M          : Messages.Message;
    Code       : Status_Code;
    Start      : Ada.Calendar.Time;
 
    package Handler_Pkg is
-      type Msg_Handler is new Connection.Handler with record
+      type Msg_Handler is new Connections.Handler with record
          Count : Natural := 0;
       end record;
       overriding
@@ -45,21 +42,21 @@ procedure Nats.Examples.Queue_Group is
    end Handler_Pkg;
    H : aliased Handler_Pkg.Msg_Handler;
 begin
-   if Args.Parser.Parse Then
-      if Args.Sync.get then
-         Put_Line (f"Listening synchronously to queue group '{Args.Name.get}'.");
+   if Args.Parser.Parse then
+      if Args.Sync.Get then
+         Put_Line (f"Listening synchronously to queue group '{Args.Name.Get}'.");
       else
-         Put_Line (f"Listening asynchronously to queue group '{Args.Name.get}'.");
+         Put_Line (f"Listening asynchronously to queue group '{Args.Name.Get}'.");
       end if;
       C.Connect (Args.Url.Get.To_String);
-      if Args.Sync.get then
-         Sub := C.Subscribe (Args.Subject.Get.to_String, Queue_Group => Args.Name.Get.To_String);
+      if Args.Sync.Get then
+         Sub := C.Subscribe (Args.Subject.Get.To_String, Queue_Group => Args.Name.Get.To_String);
       else
-         Sub := C.Subscribe (Args.Subject.Get.to_String, H'Unchecked_Access, Queue_Group => Args.Name.Get.To_String);
+         Sub := C.Subscribe (Args.Subject.Get.To_String, H'Unchecked_Access, Queue_Group => Args.Name.Get.To_String);
       end if;
 
       if Args.Count.Get > 0 then
-         Nats.Subscriptions.Auto_Unsubscribe (Sub, Args.Count.Get);
+         NATS.Subscriptions.Auto_Unsubscribe (Sub, Args.Count.Get);
       end if;
 
       Start := Ada.Calendar.Clock;
@@ -81,8 +78,8 @@ begin
          end loop;
       end if;
       Put_Line
-        (f"In Msgs: {Nats.Subscriptions.Delivered_Messages (Sub)} - "
-         & f"Pending Msgs: {Nats.Subscriptions.Pending_Messages (Sub)}");
-      Utils.Print_Perf ("Received", Args.Count.Get, Start);
+        (f"In Msgs: {NATS.Subscriptions.Delivered_Messages (Sub)} - "
+         & f"Pending Msgs: {NATS.Subscriptions.Pending_Messages (Sub)}");
+      Print_Perf ("Received", Args.Count.Get, Start);
    end if;
-end Nats.Examples.Queue_Group;
+end NATS.Examples.Queue_Group;

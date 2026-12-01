@@ -10,24 +10,22 @@
 
 with Ada.Text_IO;
 with Ada.Calendar;
-with Nats.Connection;
-with Nats.Examples.Utils;
-with Nats.Examples.Args;
+with NATS.Connections;
 
-procedure Nats.Examples.Publisher is
+procedure NATS.Examples.Publisher is
    use Ada.Text_IO;
-   C     : Connection.Connection;
+   C     : Connections.Connection;
    Start : Ada.Calendar.Time;
 begin
    if Args.Parser.Parse then
       Put_Line
-        (f"Sending {Args.Count.get} messages to subject {Args.Subject.Get}");
+        (f"Sending {Args.Count.Get} messages to subject {Args.Subject.Get}");
       C.Connect (Args.Url.Get.To_String);
       Start := Ada.Calendar.Clock;
-      for I in 1 .. Args.Count.get loop
+      for I in 1 .. Args.Count.Get loop
          C.Publish (Args.Subject.Get.To_String, Args.Payload.Get.To_String);
       end loop;
       C.Flush;
-      Utils.Print_Perf ("Sent", Args.Count.get, Start);
+      Print_Perf ("Sent", Args.Count.Get, Start);
    end if;
-end Nats.Examples.Publisher;
+end NATS.Examples.Publisher;

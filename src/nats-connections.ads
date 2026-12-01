@@ -13,22 +13,23 @@
 --  on the task that created the subscription.
 with Ada.Finalization;
 with Ada.Streams;
-with Nats.Messages;
-with Nats.Subscriptions;
+with NATS.Messages;
+with NATS.Subscriptions;
 with System;
-private with Nats.Low_Level.Nats_Nats_H;
+private with NATS.Low_Level.nats_nats_h;
 
-package Nats.Connection is
+package NATS.Connections is
 
    --  Callback interface for push (asynchronous) subscriptions (branch 4C).
    type Handler is limited interface;
    type Handler_Access is access all Handler'Class;
    --  A message arrived. `Msg` is a transient zero-copy view, valid only for
    --  the duration of this call; copy the payload out if you need it later.
+
    procedure On_Data (This : in out Handler; Msg : Messages.Message) is null;
    --  An error or termination event occurred on the subscription.
    procedure On_Error
-     (This : in out Handler; Code : Nats.Status_Code; Text : String)
+     (This : in out Handler; Code : NATS.Status_Code; Text : String)
    is null;
 
    type Connection is tagged limited private;
@@ -45,16 +46,6 @@ package Nats.Connection is
       Reconnect_Wait : Duration := 2.0;
       Max_Reconnect  : Integer := -1);
 
-   --  procedure Connect
-   --    (C              : in out Connection;
-   --     Url            : Unbounded_String :=
-   --       To_Unbounded_String ("nats://localhost:4222");
-   --     Name           : Unbounded_String := Null_Unbounded_String;
-   --     Username       : Unbounded_String := Null_Unbounded_String;
-   --     Password       : Unbounded_String := Null_Unbounded_String;
-   --     Reconnect      : Boolean := True;
-   --     Reconnect_Wait : Duration := 2.0;
-   --     Max_Reconnect  : Integer := -1);
 
    --  Status / introspection.
    function Is_Valid (C : Connection) return Boolean;
@@ -79,19 +70,6 @@ package Nats.Connection is
       Data    : Ada.Streams.Stream_Element_Array);
    procedure Publish (C : in out Connection; Subject : String; Data : String);
 
-   --  procedure Publish
-   --    (C           : in out Connection;
-   --     Subject     : Unbounded_String;
-   --     Data        : System.Address;
-   --     Data_Length : Natural);
-   --  procedure Publish
-   --    (C       : in out Connection;
-   --     Subject : Unbounded_String;
-   --     Data    : Ada.Streams.Stream_Element_Array);
-   --  procedure Publish
-   --    (C       : in out Connection;
-   --     Subject : Unbounded_String;
-   --     Data    : Unbounded_String);
 
    --  Subscribe.
    --  Pull: returns a subscription to poll with Next_Msg.
@@ -115,20 +93,20 @@ package Nats.Connection is
       Data        : System.Address;
       Data_Length : Natural;
       Timeout     : Duration;
-      Reply       : out Messages.Message) return Nats.Status_Code;
+      Reply       : out Messages.Message) return NATS.Status_Code;
 
    function Request
      (C       : in out Connection;
       Subject : String;
       Data    : Ada.Streams.Stream_Element_Array;
       Timeout : Duration;
-      Reply   : out Messages.Message) return Nats.Status_Code;
+      Reply   : out Messages.Message) return NATS.Status_Code;
    function Request
      (C       : in out Connection;
       Subject : String;
       Data    : String;
       Timeout : Duration;
-      Reply   : out Messages.Message) return Nats.Status_Code;
+      Reply   : out Messages.Message) return NATS.Status_Code;
 
    --  Procedure flavor: raises Nats.Error on any non-Ok outcome.
    procedure Request
@@ -144,6 +122,7 @@ package Nats.Connection is
       Data    : Ada.Streams.Stream_Element_Array;
       Timeout : Duration;
       Reply   : out Messages.Message);
+
    procedure Request
      (C       : in out Connection;
       Subject : String;
@@ -188,9 +167,9 @@ private
    overriding
    procedure Finalize (C : in out Connection);
    procedure MsgHandler
-     (C_Connection   : access Nats.Low_Level.Nats_Nats_H.natsConnection;
-      C_Subscription : access Nats.Low_Level.Nats_Nats_H.natsSubscription;
-      C_Mag          : access Nats.Low_Level.Nats_Nats_H.natsMsg;
+     (C_Connection   : access NATS.Low_Level.nats_nats_h.natsConnection;
+      C_Subscription : access NATS.Low_Level.nats_nats_h.natsSubscription;
+      C_Mag          : access NATS.Low_Level.nats_nats_h.natsMsg;
       Ada_Connection : System.Address)
    with Convention => C;
-end Nats.Connection;
+end NATS.Connections;

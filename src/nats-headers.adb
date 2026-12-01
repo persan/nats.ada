@@ -1,6 +1,6 @@
 with Ada.Containers;
 
-package body Nats.Headers is
+package body NATS.Headers is
 
    use Ada.Containers;
    ------------------
@@ -64,7 +64,7 @@ package body Nats.Headers is
 
    function Count (H : Headers) return Natural is
    begin
-      return Natural(H.Entries.Length / 2);
+      return Natural (H.Entries.Length / 2);
    end Count;
 
    ------------
@@ -125,7 +125,7 @@ package body Nats.Headers is
    begin
       for I in 1 .. Count (H) loop
          if H.Entries (2 * I - 1) = Key then
-            Result.append (H.Entries (2 * I));
+            Result.Append (H.Entries (2 * I));
          end if;
       end loop;
       return Result;
@@ -140,4 +140,4 @@ package body Nats.Headers is
       return H.Entries;
    end Flat;
 
-end Nats.Headers;
+end NATS.Headers;

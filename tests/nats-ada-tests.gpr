@@ -1,8 +1,8 @@
 with "../nats-ada.gpr";
 with "gnatcoll_core.gpr";
 with "aunit.gpr";
-
-project nats.Ada.Tests  is
+with "../examples/nats-ada-examples.gpr";
+project NATS.Ada.Tests  is
 
    for Source_Dirs use ("src/**");
    for Object_Dir use ".obj";
@@ -11,13 +11,16 @@ project nats.Ada.Tests  is
    for Main use ("nats-tests-main.adb");
 	
    package Builder  extends Nats.Ada.Builder is
-      
-   
+
    end Builder;
 
    package compiler  extends Nats.Ada.Compiler is
       for Switches ("nats-tests.ads") use Compiler'Switches ("");        
-   
+      
    end compiler;
+   
+   package Binder  extends Nats.Ada.Binder is
+         
+   end Binder;
 
-end nats.Ada.Tests;
+end NATS.Ada.Tests;

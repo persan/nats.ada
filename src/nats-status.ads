@@ -4,7 +4,7 @@
 --  thin-layer `natsStatus` type never appears in this (or any user-facing)
 --  spec; the mapping to/from it lives in the bodies.
 
-private package Nats.Status with Obsolescent is
+private package NATS.Status with Obsolescent is
 
 
-end Nats.Status;
+end NATS.Status;

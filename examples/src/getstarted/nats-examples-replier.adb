@@ -7,13 +7,13 @@
 --  Reply for every request. (If push request/reply is wanted, the Handler
 --  interface needs a reply capability.)
 with Ada.Text_IO;
-with Nats.Connection;
-with Nats.Messages;
-with Nats.Subscriptions;
+with NATS.Connections;
+with NATS.Messages;
+with NATS.Subscriptions;
 
-procedure Nats.Examples.Replier is
+procedure NATS.Examples.Replier is
    use Ada.Text_IO;
-   C    : Connection.Connection;
+   C    : Connections.Connection;
    Sub  : Subscriptions.Subscription;
    M    : Messages.Message;
    Code : Status_Code;
@@ -23,7 +23,7 @@ begin
    Sub := C.Subscribe ("help");
    loop
       Code := Sub.Next_Msg (M, Timeout => 5.0);
-      exit when Code /= Nats.Ok;
+      exit when Code /= NATS.Ok;
       if M.Has_Reply then
          Put_Line ("Got request: " & M.Text);
          C.Reply (M.Reply_To, "here's some help");
@@ -32,4 +32,4 @@ begin
    Put_Line ("Stopped (no requests for 5 s).");
    C.Disconnect;
 
-end Nats.Examples.Replier;
+end NATS.Examples.Replier;

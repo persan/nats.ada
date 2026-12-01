@@ -5,30 +5,27 @@
 --  Next_Msg. The function flavor returns the Status_Code so a timeout is
 --  distinguishable from a real error (branch 3).
 with Ada.Text_IO;
-with Nats.Connection;
-with Nats.Messages;
-with Nats.Subscriptions;
+with NATS.Connections;
+with NATS.Messages;
+with NATS.Subscriptions;
 
-procedure Nats.Examples.Sync_Sub is
+procedure NATS.Examples.Sync_Sub is
    use Ada.Text_IO;
 
-   C    : Connection.Connection;
+   C    : Connections.Connection;
    Sub  : Subscriptions.Subscription;
    M    : Messages.Message;
-   Code : Status_Code;
 
 begin
    Put_Line ("Listening on subject 'foo'");
    C.Connect;
    Sub := C.Subscribe ("foo");
-   Code := Sub.Next_Msg (M, Timeout => 5.0);
-   if Code /= Nats.Ok then
-    Put_Line
-        ("No message received within 5 s: " & Nats.Description (Code));
-   else
-    Put_Line
-        ("Received msg: " & Nats.Messages.Subject (M)
-         & " - " & Nats.Messages.Text (M));
-   end if;
+
+   while Sub.Next_Msg (M, Timeout => 5.0) = NATS.Ok loop
+      Put_Line
+        ("Received msg: " & NATS.Messages.Subject (M)
+         & " - " & NATS.Messages.Text (M));
+   end loop;
+   Put_Line ("No message received within 5 s: ");
    C.Disconnect;
-end Nats.Examples.Sync_Sub;
+end NATS.Examples.Sync_Sub;

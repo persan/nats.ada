@@ -15,11 +15,12 @@
 --  The thin-layer types never appear in this spec: the stored handle is the
 --  standard `System.Address` type.
 with Ada.Streams;
-with Nats.Headers;
+with NATS.Headers;
 with System;
 private with Ada.Finalization;
+private with Ada.Strings.Text_Buffers;
 
-package Nats.Messages is
+package NATS.Messages is
 
    type Message is tagged limited private;
    Empty_Message : constant Message;
@@ -42,7 +43,7 @@ package Nats.Messages is
    function Text (M : Message) return String;
 
    --  Headers (materialized copy). Empty when the message has none.
-   function Headers (M : Message) return Nats.Headers.Headers;
+   function Headers (M : Message) return NATS.Headers.Headers;
 
    --  True when the server sent this as a "no responders" message.
    function Is_No_Responders (M : Message) return Boolean;
@@ -55,12 +56,15 @@ package Nats.Messages is
    --                 free it.
 
    procedure Clear (M : in out Message);
-   procedure Set (M : in out Message; Value : NatsMsg_Access; Owned : Boolean);
+   procedure Set (M : in out Message; Value : natsMsg_Access; Owned : Boolean);
 private
    type Message is new Ada.Finalization.Limited_Controlled with record
-      C_Msg : NatsMsg_Access := null;
+      C_Msg : natsMsg_Access := null;
       Owned : Boolean := False;
-   end record;
+   end record
+   with Put_Image => put_image;
+   procedure Put_Image
+     (S : in out Ada.Strings.Text_Buffers.Root_Buffer_Type'Class; V : Message);
 
    overriding
    procedure Finalize (M : in out Message);
@@ -68,4 +72,4 @@ private
    Empty_Message : constant Message :=
      (Ada.Finalization.Limited_Controlled with others => <>);
 
-end Nats.Messages;
+end NATS.Messages;

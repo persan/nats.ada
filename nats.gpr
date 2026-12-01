@@ -2,5 +2,7 @@ abstract project Nats is
    type BUILD_KIND is ("static", "relocatable", "static-pic");
 
    BUILD : BUILD_KIND := external("NATS_LIBRARY_TYPE", external("LIBRARY_TYPE", "static"));
-
+   package Builder is
+      for Switches(others) use ("-j0");
+   end Builder;
 end Nats;

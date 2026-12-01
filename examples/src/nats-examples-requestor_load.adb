@@ -4,14 +4,12 @@
 --  and reports throughput. Stops early on the first non-Ok outcome.
 with Ada.Text_IO;
 with Ada.Calendar;
-with Nats.Connection;
-with Nats.Examples.Utils;
-with Nats.Messages;
-with Nats.Examples.Args;
+with NATS.Connections;
+with NATS.Messages;
 
-procedure Nats.Examples.Requestor_Load is
+procedure NATS.Examples.Requestor_Load is
    use Ada.Text_IO;
-   C     : Connection.Connection;
+   C     : Connections.Connection;
    Reply : Messages.Message;
    Code  : Status_Code;
    Start : Ada.Calendar.Time;
@@ -19,7 +17,7 @@ procedure Nats.Examples.Requestor_Load is
 begin
    if Args.Parser.Parse then
       Put_Line
-        (f"Sending {Args.Count.get} requests to subject '{Args.Subject.get}'");
+        (f"Sending {Args.Count.Get} requests to subject '{Args.Subject.Get}'");
 
       C.Connect (Args.Url.Get.To_String);
 
@@ -40,7 +38,7 @@ begin
          Put_Line (f"Stopped after {Done} requests: {Description (Code)}.");
       else
          C.Flush;
-         Utils.Print_Perf ("Sent", Done, Start);
+         Print_Perf ("Sent", Done, Start);
       end if;
    end if;
-end Nats.Examples.Requestor_Load;
+end NATS.Examples.Requestor_Load;

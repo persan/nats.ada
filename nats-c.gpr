@@ -1,28 +1,42 @@
 --  Provided only To Get access To The Nats C-library.
 with "nats.gpr";
-abstract project Nats.C is
+library project Nats.C is
+   MAJOR_VERSION := "3";
+   MINOR_VERSION := "15";
+   PATCH_VERSION := "0";
+   Version  := MAJOR_VERSION& "." & MINOR_VERSION & "." & PATCH_VERSION;
+
    TARGET := project'Target;
-   NATS_C_ROOT := project'Project_Dir & "nats.c/build/";
+   NATS_C_ROOT := project'Project_Dir & "nats.c.bin\usr\local\";
 
-   package Linker is
+   for Library_Dir use  NATS_C_ROOT & "lib";
+   for Externally_Built use "True";
+   for Languages use ("C");
+   for Source_Dirs use (NATS_C_ROOT & "include");
 
-      case TARGET is
-         when "x86-windows" =>  -- in Windows Always use use The Dynamic library.
-            for Linker_Options use ("-L" & NATS_C_ROOT & "lib");
-            for Linker_Options use Linker'Linker_Options & ("-l" & "nats");
-         when others =>
-            for Linker_Options use ("-L" & NATS_C_ROOT & "lib");
-            case Nats.Build is
-               when "relocatable" =>
-                  for Linker_Options use Linker'Linker_Options & ("-l" & "nats");
-               when "static-pic" =>
-                  for Linker_Options use Linker'Linker_Options & ("-l" & "nats_static");
-               when "static" =>
-                  for Linker_Options use Linker'Linker_Options & ("-l" & "nats_static");
-            end case;
+   case Target is
+      when "x86-windows" =>
+         for Library_Name use "nats";
+         for Library_Kind use "dynamic";
+      when others =>
+         case Nats.Build is
+            when "relocatable" =>
+               for Library_Name use "nats";
+               for Library_Kind use "dynamic";
+            when "static-pic" =>
+               for Library_Name use"nats_static";
+            when "static" =>
+               for Library_Name use "nats_static";
+         end case;
+   end case;
 
-      end case;
+   package Compiler is
+      for Switches ("C") use ("-wall");
+   end Compiler;
 
-   end Linker;
-   Version  := "3.15.0";
+   package Builder Extends NATS.Builder is
+
+   end Builder;
+
+
 end Nats.C;

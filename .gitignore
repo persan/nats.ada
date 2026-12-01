@@ -22,3 +22,5 @@ b__*
 *.pyc
 wrk.py
 .#*#
+*.d
+*.deps
