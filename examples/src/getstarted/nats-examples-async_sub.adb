@@ -15,10 +15,11 @@ procedure NATS.Examples.Async_Sub is
    use Ada.Text_IO;
 
    C   : NATS.Connections.Connection;
+   C2   : NATS.Connections.Connection;
 
    package Handlers is
       type Msg_Handler is new NATS.Connections.Handler with record
-         Done : aliased Boolean := False;
+         Count : Integer := 0;
       end record;
       overriding
       procedure On_Data (This : in out Msg_Handler; Msg : NATS.Messages.Message);
@@ -26,23 +27,29 @@ procedure NATS.Examples.Async_Sub is
    end Handlers;
 
    package body Handlers is
+
       overriding
       procedure On_Data
         (This : in out Msg_Handler; Msg : NATS.Messages.Message) is
       begin
          Put_Line (f"Received msg:{Msg.Subject} - {Msg.Text}.");
-         This.Done := True;
+         This.Count := This.Count + 1;
       end On_Data;
    end Handlers;
+
    H : aliased Handlers.Msg_Handler;
    Sub : aliased Subscriptions.Subscription;
 begin
-   Put_Line ("Listening on subject 'foo'");
    C.Connect;
+   C2.Connect;
+   Put_Line ("Listening on subject 'foo'");
    --  Using Unchecked_Access since The handler lives in the current stack frame.
    C.Subscribe (Sub, "foo", H'Unchecked_Access);
-   Put_Line ("-------------");
-   while not H.Done loop
+
+      Put_Line ("-------------");
+   while H.Count < 10 loop
+      Put_Line ("Publish");
+      C.Publish ("foo", "fupp");
       delay (0.1);
    end loop;
    C.Disconnect;

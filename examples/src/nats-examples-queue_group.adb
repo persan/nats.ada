@@ -51,14 +51,13 @@ begin
       end if;
       C.Connect (Args.Url.Get.To_String);
       if Args.Sync.Get then
-         Sub :=
-           C.Subscribe
-             (Args.Subject.Get.To_String,
-              Queue_Group => Args.Name.Get.To_String);
+         C.Subscribe
+           (Sub,
+            Args.Subject.Get.To_String,
+            Queue_Group => Args.Name.Get.To_String);
       else
-         Sub :=
            C.Subscribe
-             (Args.Subject.Get.To_String,
+             (Sub, Args.Subject.Get.To_String,
               H'Unchecked_Access,
               Queue_Group => Args.Name.Get.To_String);
       end if;

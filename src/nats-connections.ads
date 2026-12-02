@@ -15,6 +15,7 @@ with Ada.Finalization;
 with Ada.Streams;
 with NATS.Messages;
 with NATS.Subscriptions;
+with NATS.Options;
 with System;
 private with NATS.Low_Level.nats_nats_h;
 
@@ -46,6 +47,7 @@ package NATS.Connections is
       Reconnect_Wait : Duration := 2.0;
       Max_Reconnect  : Integer := -1);
 
+   procedure Connect (C : in out Connection; Options : NATS.Options.Option);
 
    --  Status / introspection.
    function Is_Valid (C : Connection) return Boolean;
@@ -70,21 +72,19 @@ package NATS.Connections is
       Data    : Ada.Streams.Stream_Element_Array);
    procedure Publish (C : in out Connection; Subject : String; Data : String);
 
-
-
-      --  Subscribe.
+   --  Subscribe.
    --  Pull: returns a subscription to poll with Next_Msg.
    procedure Subscribe
-     (C : in out Connection;
-      S : in out Subscriptions.Subscription;
-      Subject : String;
+     (C           : in out Connection;
+      S           : in out Subscriptions.Subscription;
+      Subject     : String;
       Queue_Group : String := "");
 
-      --  Push: returns a subscription that delivers to Handler.On_Data on the
+   --  Push: returns a subscription that delivers to Handler.On_Data on the
    --  library thread. Keep the Handler alive while the subscription is active.
    procedure Subscribe
-     (C           : in out Connection;
-      S : in out Subscriptions.Subscription;
+     (C           : aliased in out Connection;
+      S           : in out Subscriptions.Subscription;
       Subject     : String;
       Handler     : Handler_Access;
       Queue_Group : String := "");
@@ -156,8 +156,6 @@ package NATS.Connections is
      (C    : in out Connection;
       To   : String;
       Data : Ada.Streams.Stream_Element_Array);
-
-
 
    --  Graceful close to the server (keeps the handle for a possible reconnect).
    procedure Disconnect (C : in out Connection);

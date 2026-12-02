@@ -14,12 +14,12 @@ project NATS.Ada.Examples  is
    --                  move them into src/ (adding "src/stan" to
    --                  Source_Dirs) when the corresponding edits land.
    -- for Main use project'Main & ("nats-examples-publisher.adb");
+   for Main use project'Main & ("nats-examples-async_sub.adb");
    for Main use project'Main & ("nats-examples-pub_sub.adb");
    for Main use project'Main & ("nats-examples-subscriber.adb");
    --  for Main use project'Main & ("nats-examples-queuegroup.adb");
    for Main use project'Main & ("nats-examples-replier_load.adb");
    for Main use project'Main & ("nats-examples-requestor_load.adb");
-   for Main use project'Main & ("nats-examples-async_sub.adb");
    
    --  for Main use project'Main & ("nats-examples-pubbytes.adb");
    --  for Main use project'Main & ("nats-examples-pubmsg.adb");

@@ -2,20 +2,18 @@ with Ada.Unchecked_Conversion;
 with Interfaces;
 with Interfaces.C;
 with Interfaces.C.Strings;
-with Interfaces.C.Extensions;
 with NATS.Status_To_Thick;
 with GNATCOLL.Locks;
 
 package body NATS.Connections is
    use type Interfaces.C.int;
    use NATS.Low_Level.nats_nats_h;
-   use Interfaces.C.Extensions;
    use Interfaces.C.Strings;
 
    Package_Lock : aliased GNATCOLL.Locks.Mutual_Exclusion;
-   type Connetion_Access is access all Connection with Storage_Size => 0;
-   function As_Connetion_Access is new
-     Ada.Unchecked_Conversion (System.Address, Connetion_Access);
+   type Connection_Access is access all Connection with Storage_Size => 0;
+   function As_Connection_Access is new
+     Ada.Unchecked_Conversion (System.Address, Connection_Access);
 
    function Live (C : Connection) return Boolean
    is (C.C_Conn /= null);
@@ -24,6 +22,11 @@ package body NATS.Connections is
    --  The heap-allocated closure carries the user's `access Handler`; it is
    --  referenced by the library for the subscription's lifetime (bounded leak
    --  of one small record per push subscription in this pass).
+   procedure Connect (C : in out Connection; Options : NATS.Options.Option) is
+   begin
+      C.Last := Status_To_Thick (natsConnection_Connect (C.C_Conn'Address, Options.GetImpl));
+      Raise_On (C.Last);
+   end Connect;
 
    procedure Connect
      (C              : in out Connection;
@@ -35,14 +38,9 @@ package body NATS.Connections is
       Reconnect_Wait : Duration := 2.0;
       Max_Reconnect  : Integer := -1)
    is
-      Opts   : aliased access natsOptions;
-      Conn   : aliased NATSConnection_Access;
-      URL_C  : Interfaces.C.Strings.chars_ptr;
-      Name_C : Interfaces.C.Strings.chars_ptr;
-      User_C : Interfaces.C.Strings.chars_ptr;
-      Pass_C : Interfaces.C.Strings.chars_ptr;
+      Opts   : NATS.Options.Option;
       Lock   : GNATCOLL.Locks.Scoped_Lock (Package_Lock'Access)
-      with Unreferenced;
+        with Unreferenced;
    begin
       Initialize (lockSpinCount => 0);
       C.Last := Status_To_Thick (natsOptions_Create (Opts'Address));
@@ -50,50 +48,20 @@ package body NATS.Connections is
 
       if Url = "" then
          raise NATS_Error with "No server provided";
-      else
-         URL_C := Interfaces.C.Strings.New_String (Url);
-         C.Last := Status_To_Thick (natsOptions_SetURL (Opts, URL_C));
-         URL_C.Free;
-         Raise_On (C.Last);
       end if;
+      Opts.SetURL (Url);
 
       if Name /= "" then
-         Name_C := Interfaces.C.Strings.New_String (Name);
-         C.Last := Status_To_Thick (natsOptions_SetName (Opts, Name_C));
-         Name_C.Free;
-         Raise_On (C.Last);
+         Opts.SetName (Name);
       end if;
 
       if Username /= "" then
-         User_C := Interfaces.C.Strings.New_String (Username);
-         Pass_C := Interfaces.C.Strings.New_String (Password);
-         C.Last :=
-           Status_To_Thick (natsOptions_SetUserInfo (Opts, User_C, Pass_C));
-         User_C.Free;
-         Pass_C.Free;
-         Raise_On (C.Last);
+         Opts.SetUserInfo (Username, Password);
       end if;
+      Opts.SetAllowReconnect;
+      Opts.SetReconnectWait (Reconnect_Wait);
 
-      C.Last :=
-        Status_To_Thick
-          (natsOptions_SetAllowReconnect (Opts, bool (Reconnect)));
-      Raise_On (C.Last);
-
-      C.Last :=
-        Status_To_Thick
-          (natsOptions_SetReconnectWait (Opts, To_MS (Reconnect_Wait)));
-      Raise_On (C.Last);
-
-      C.Last :=
-        Status_To_Thick
-          (natsOptions_SetMaxReconnect
-             (Opts, Interfaces.C.int (Max_Reconnect)));
-      Raise_On (C.Last);
-
-      C.Last := Status_To_Thick (natsConnection_Connect (Conn'Address, Opts));
-      Raise_On (C.Last);
-      C.C_Conn := Conn;
-      natsOptions_Destroy (Opts);
+      C.Connect (Opts);
       C.Last := Ok;
    end Connect;
 
@@ -102,7 +70,7 @@ package body NATS.Connections is
 
    function Connected (C : Connection) return Boolean is
       Lock : GNATCOLL.Locks.Scoped_Lock (Package_Lock'Access)
-      with Unreferenced;
+        with Unreferenced;
 
    begin
       if not Live (C) then
@@ -115,7 +83,7 @@ package body NATS.Connections is
 
    function Is_Reconnecting (C : Connection) return Boolean is
       Lock : GNATCOLL.Locks.Scoped_Lock (Package_Lock'Access)
-      with Unreferenced;
+        with Unreferenced;
    begin
       if not Live (C) then
          return False;
@@ -126,7 +94,7 @@ package body NATS.Connections is
    function Client_ID (C : Connection) return Integer is
       CID  : aliased Interfaces.Unsigned_64;
       Lock : GNATCOLL.Locks.Scoped_Lock (Package_Lock'Access)
-      with Unreferenced;
+        with Unreferenced;
    begin
       if not Live (C) then
          return -1;
@@ -143,7 +111,7 @@ package body NATS.Connections is
    function Name (C : Connection) return String is
       P    : Interfaces.C.Strings.chars_ptr;
       Lock : GNATCOLL.Locks.Scoped_Lock (Package_Lock'Access)
-      with Unreferenced;
+        with Unreferenced;
    begin
       if not Live (C) then
          return "";
@@ -168,7 +136,7 @@ package body NATS.Connections is
 
    procedure Flush (C : in out Connection) is
       Lock : GNATCOLL.Locks.Scoped_Lock (Package_Lock'Access)
-      with Unreferenced;
+        with Unreferenced;
    begin
       if not Live (C) then
          raise NATS_Error with "[Error]: not connected";
@@ -212,36 +180,38 @@ package body NATS.Connections is
    end Publish;
 
    procedure Subscribe
-     (C : in out Connection; S : in out Subscriptions.Subscription; Subject : String; Queue_Group : String := "")
+     (C           : in out Connection;
+      S           : in out Subscriptions.Subscription;
+      Subject     : String;
+      Queue_Group : String := "")
    is
       Sub_C   : NATSSubscription_Access;
       subj_c  : Interfaces.C.Strings.chars_ptr;
       queue_c : Interfaces.C.Strings.chars_ptr;
 
    begin
-         if not C.Live then
-            raise NATS_Error with "[Error]: not connected";
-         end if;
+      if not C.Live then
+         raise NATS_Error with "[Error]: not connected";
+      end if;
 
-         subj_c := Interfaces.C.Strings.New_String (Subject);
-         if Queue_Group = "" then
-            C.Last :=
-              Status_To_Thick
-                (natsConnection_SubscribeSync
-                   (Sub_C'Address, C.C_Conn, subj_c));
-            S.Set (Sub_C);
-         else
-            queue_c := Interfaces.C.Strings.New_String (Queue_Group);
-            C.Last :=
-              Status_To_Thick
-                (natsConnection_QueueSubscribeSync
-                   (Sub_C'Address, C.C_Conn, subj_c, queue_c));
-            S.Set (Sub_C);
-            queue_c.Free;
-         end if;
-         subj_c.Free;
+      subj_c := Interfaces.C.Strings.New_String (Subject);
+      if Queue_Group = "" then
+         C.Last :=
+           Status_To_Thick
+             (natsConnection_SubscribeSync (Sub_C'Address, C.C_Conn, subj_c));
+         S.Set (Sub_C);
+      else
+         queue_c := Interfaces.C.Strings.New_String (Queue_Group);
+         C.Last :=
+           Status_To_Thick
+             (natsConnection_QueueSubscribeSync
+                (Sub_C'Address, C.C_Conn, subj_c, queue_c));
+         S.Set (Sub_C);
+         queue_c.Free;
+      end if;
+      subj_c.Free;
 
-         Raise_On (C.Last);
+      Raise_On (C.Last);
    end Subscribe;
 
    procedure MsgHandler
@@ -251,8 +221,8 @@ package body NATS.Connections is
       Ada_Connection : System.Address)
    is
       pragma Unreferenced (C_Connection, C_Subscription);
-      Connection : constant Connetion_Access :=
-        As_Connetion_Access (Ada_Connection);
+      Connection : constant Connection_Access :=
+        As_Connection_Access (Ada_Connection);
       Msg        : Messages.Message;
    begin
       Msg.Set (NATSMsg_Access (C_Mag), True);
@@ -260,8 +230,8 @@ package body NATS.Connections is
    end MsgHandler;
 
    procedure Subscribe
-     (C           : in out Connection;
-      S : in out Subscriptions.Subscription;
+     (C           : aliased in out Connection;
+      S           : in out Subscriptions.Subscription;
       Subject     : String;
       Handler     : Handler_Access;
       Queue_Group : String := "")
@@ -271,34 +241,35 @@ package body NATS.Connections is
       queue_c : Interfaces.C.Strings.chars_ptr;
 
    begin
-         if not Live (C) then
-            raise NATS_Error with "[Error]: not connected";
-         end if;
-         subj_c := Interfaces.C.Strings.New_String (Subject);
-         if Queue_Group = "" then
-            C.Last :=
-              Status_To_Thick
-                (natsConnection_Subscribe
-                   (Sub_C'Address,
-                    C.C_Conn,
-                    subj_c,
-                    MsgHandler'Access,
-                    C'Address));
-         else
-            queue_c := Interfaces.C.Strings.New_String (Queue_Group);
-            C.Last :=
-              Status_To_Thick
-                (natsConnection_QueueSubscribe
-                   (Sub_C'Address,
-                    C.C_Conn,
-                    subj_c,
-                    queue_c,
-                    MsgHandler'Access,
-                    C'Address));
-            queue_c.Free;
-         end if;
-         subj_c.Free;
-         S.Set (Sub_C);
+      if not Live (C) then
+         raise NATS_Error with "[Error]: not connected";
+      end if;
+      subj_c := Interfaces.C.Strings.New_String (Subject);
+      if Queue_Group = "" then
+         C.Last :=
+           Status_To_Thick
+             (natsConnection_Subscribe
+                (Sub_C'Address,
+                 C.C_Conn,
+                 subj_c,
+                 MsgHandler'Access,
+                 C'Address));
+      else
+         queue_c := Interfaces.C.Strings.New_String (Queue_Group);
+         C.Last :=
+           Status_To_Thick
+             (natsConnection_QueueSubscribe
+                (Sub_C'Address,
+                 C.C_Conn,
+                 subj_c,
+                 queue_c,
+                 MsgHandler'Access,
+                 C'Address));
+         queue_c.Free;
+      end if;
+      C.Handler := Handler;
+      subj_c.Free;
+      S.Set (Sub_C);
    end Subscribe;
 
    function Request
@@ -450,7 +421,7 @@ package body NATS.Connections is
 
    procedure Disconnect (C : in out Connection) is
       Lock : GNATCOLL.Locks.Scoped_Lock (Package_Lock'Access)
-      with Unreferenced;
+        with Unreferenced;
    begin
       if not Live (C) then
          return;
@@ -464,7 +435,7 @@ package body NATS.Connections is
    overriding
    procedure Finalize (C : in out Connection) is
       Lock : GNATCOLL.Locks.Scoped_Lock (Package_Lock'Access)
-      with Unreferenced;
+        with Unreferenced;
    begin
       if C.C_Conn /= null then
          --          C.Disconnect;

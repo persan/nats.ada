@@ -25,8 +25,7 @@ library project NATS.Ada is
       for Switches (others) use ("-E");
    end Binder;
 
-   for Excluded_Source_Files use
-     ("nats-options.ads","nats-options.adb",
-      "nats-typed_data.ads","nats-typed_data.adb",
-      "nats-jetstream.ads","nats-jetstream.adb");
+   for Excluded_Source_Files use project'Excluded_Source_Files & ("nats-typed_data.ads","nats-typed_data.adb");
+   for Excluded_Source_Files use project'Excluded_Source_Files & ("nats-jetstream.ads","nats-jetstream.adb");
+   for Excluded_Source_Files use project'Excluded_Source_Files & ("nats-micro.ads");
 end NATS.Ada;
