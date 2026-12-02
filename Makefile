@@ -1,11 +1,13 @@
 
 
-all:nats.c.bin/usr/local/include/nats.h
+all:
 
 
-nats.c.bin/usr/local/include/nats.h:$(shell find nats.c -name *.c)
-	rm -rf nats.c.build nats.c.bin
-	
+.PHONY: nats.c
+nats.c:nats.c.bin/usr/local/include/nats.h
+
+nats.c.bin/usr/local/include/nats.h:
+	rm -rf nats.c.build nats.c.bin	
 	mkdir -p nats.c.build
 	cd nats.c.build; cmake ../nats.c 
 	cd nats.c.build; make -j 24
@@ -23,3 +25,4 @@ generate:
 	cp  .gen/nats-low_level-nats_*.ads src/gen
 	sed -f all.sed -i src/gen/*.ads
 	sed -i "s-${CURDIR}/nats.c.bin/usr/local/include/--g" src/gen/*.ads
+	gprbuild -c -P nats-ada.gpr src/gen/*.ads

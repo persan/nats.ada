@@ -11,11 +11,12 @@
 --
 --  Every raising operation in the thick layer raises `Nats.Error`, whose
 --  message is "[<Status_Code>]: <description>".
-limited private  with Nats.Low_Level.Nats_Nats_H;
+limited private with Nats.Low_Level.Nats_Nats_H;
 private with Interfaces;
 
 package NATS is
 
+   NATS_DEFAULT_URL : constant String := "nats://localhost:4222";
 
    --  The single exception for the thick layer (design branch 3).
    NATS_Error : exception;
@@ -72,14 +73,10 @@ package NATS is
       Invalid_Config,
       Max_Status_Value);
 
-
    --  The NATS-supplied description for the code (wraps natsStatus_GetText).
    function Description (C : Status_Code) return String;
 
-
    procedure Initialize (lockSpinCount : Natural);
-
-
 
    type NATSMsg_Access is private;
    type NATSSubscription_Access is private;
@@ -87,24 +84,23 @@ package NATS is
    type NATSHeader_Access is private;
    type NATSOptions_Access is private;
 
-
 private
    type NATSMsg_Access is access all NATS.Low_Level.nats_nats_h.uu_NatsMsg
-     with Storage_Size => 0;
+   with Storage_Size => 0;
    type NATSConnection_Access is
      access all NATS.Low_Level.nats_nats_h.uu_NatsConnection
-       with Storage_Size => 0;
+   with Storage_Size => 0;
    type NATSSubscription_Access is
      access all Low_Level.nats_nats_h.uu_NatsSubscription
-       with Storage_Size => 0;
-   type NATSHeader_Access is
-     access all Low_Level.nats_nats_h.Uu_NatsHeader
-       with Storage_Size => 0;
-   type NATSOptions_Access is
-     access all Low_Level.nats_nats_h.Uu_natsOptions
-       with Storage_Size => 0;
+   with Storage_Size => 0;
+   type NATSHeader_Access is access all Low_Level.nats_nats_h.Uu_NatsHeader
+   with Storage_Size => 0;
+   type NATSOptions_Access is access all Low_Level.nats_nats_h.Uu_natsOptions
+   with Storage_Size => 0;
 
    function To_MS (D : Duration) return Interfaces.Integer_64;
+   function To_US (D : Duration) return Interfaces.Integer_64;
+
    procedure Raise_On (Code : Status_Code);
 
 end NATS;

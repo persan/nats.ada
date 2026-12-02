@@ -103,7 +103,14 @@ package body NATS is
          return Interfaces.Integer_64 (D * 1000.0);
       end if;
    end To_MS;
-
+   function To_US (D : Duration) return Interfaces.Integer_64 is
+   begin
+      if D < 0.0 then
+         return -1;
+      else
+         return Interfaces.Integer_64 (D * 1_000_000.0);
+      end if;
+   end To_US;
    Library_Initialized : Boolean := False;
 
    procedure ThreadStartedHandler (Closure : System.Address)
