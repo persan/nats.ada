@@ -13,6 +13,7 @@
 --  on the task that created the subscription.
 with Ada.Finalization;
 with Ada.Streams;
+with NATS.Headers;
 with NATS.Messages;
 with NATS.Subscriptions;
 with NATS.Options;
@@ -49,6 +50,13 @@ package NATS.Connections is
 
    procedure Connect (C : in out Connection; Options : NATS.Options.Option);
 
+   --  Function flavor: returns the outcome instead of raising, so that
+   --  Nats.Not_Yet_Connected (retry-on-failed-connect with a connected
+   --  callback) is observable as a value.
+   function Connect
+     (C : in out Connection; Options : NATS.Options.Option)
+      return Status_Code;
+
    --  Status / introspection.
    function Is_Valid (C : Connection) return Boolean;
    --  True when connected to a server (not closed, not reconnecting).
@@ -72,6 +80,19 @@ package NATS.Connections is
       Data    : Ada.Streams.Stream_Element_Array);
    procedure Publish (C : in out Connection; Subject : String; Data : String);
 
+   --  Publish a message carrying the given headers (materialized copy of
+   --  Nats.Headers.Headers; multi-valued keys are supported).
+   procedure Publish
+     (C       : in out Connection;
+      Subject : String;
+      Data    : String;
+      H       : Headers.Headers);
+   procedure Publish
+     (C       : in out Connection;
+      Subject : String;
+      Data    : Ada.Streams.Stream_Element_Array;
+      H       : Headers.Headers);
+
    --  Subscribe.
    --  Pull: returns a subscription to poll with Next_Msg.
    procedure Subscribe
@@ -87,6 +108,17 @@ package NATS.Connections is
       S           : in out Subscriptions.Subscription;
       Subject     : String;
       Handler     : Handler_Access;
+      Queue_Group : String := "");
+
+   --  Push with an automatic subscription timeout: when no message arrives
+   --  within `Timeout`, the library invokes Handler.On_Error with
+   --  Code => Nats.Timeout (the C callback gets a NULL message).
+   procedure Subscribe
+     (C           : aliased in out Connection;
+      S           : in out Subscriptions.Subscription;
+      Subject     : String;
+      Handler     : Handler_Access;
+      Timeout     : Duration;
       Queue_Group : String := "");
 
    --  Request (branch 6, two flavors x three data flavors).
@@ -163,6 +195,13 @@ package NATS.Connections is
    --  Outcome of the most recent operation on this connection.
    function Last_Status (C : Connection) return Status_Code;
 
+   --  The URL of the server this connection is currently established with;
+   --  "" when not connected.
+   function Connected_URL (C : Connection) return String;
+
+   --  The last I/O or protocol error on this connection ("" when none).
+   function Last_Error (C : Connection) return String;
+
 private
    type Connection is new Ada.Finalization.Limited_Controlled with record
       C_Conn  : NATSConnection_Access;
@@ -172,6 +211,14 @@ private
    overriding
    procedure Finalize (C : in out Connection);
    procedure MsgHandler
+     (C_Connection   : access NATS.Low_Level.nats_nats_h.natsConnection;
+      C_Subscription : access NATS.Low_Level.nats_nats_h.natsSubscription;
+      C_Mag          : access NATS.Low_Level.nats_nats_h.natsMsg;
+      Ada_Connection : System.Address)
+   with Convention => C;
+   --  Same as MsgHandler, but a NULL message (subscription timeout) is
+   --  dispatched to Handler.On_Error (Timeout) instead of On_Data.
+   procedure MsgHandler_Timeout
      (C_Connection   : access NATS.Low_Level.nats_nats_h.natsConnection;
       C_Subscription : access NATS.Low_Level.nats_nats_h.natsSubscription;
       C_Mag          : access NATS.Low_Level.nats_nats_h.natsMsg;

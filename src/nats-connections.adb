@@ -15,6 +15,11 @@ package body NATS.Connections is
    function As_Connection_Access is new
      Ada.Unchecked_Conversion (System.Address, Connection_Access);
 
+   --  The C natsMsg_Create binding exposes its (const void*) data parameter
+   --  as a chars_ptr; both share the same representation.
+   function To_Chars is new
+     Ada.Unchecked_Conversion (System.Address, chars_ptr);
+
    function Live (C : Connection) return Boolean
    is (C.C_Conn /= null);
 
@@ -26,6 +31,18 @@ package body NATS.Connections is
    begin
       C.Last := Status_To_Thick (natsConnection_Connect (C.C_Conn'Address, Options.GetImpl));
       Raise_On (C.Last);
+   end Connect;
+
+   --  Function flavor: same as above but returns the outcome (the caller
+   --  observes Nats.Not_Yet_Connected for an asynchronous connect).
+   function Connect
+     (C : in out Connection; Options : NATS.Options.Option)
+      return Status_Code
+   is
+   begin
+      C.Last :=
+        Status_To_Thick (natsConnection_Connect (C.C_Conn'Address, Options.GetImpl));
+      return C.Last;
    end Connect;
 
    procedure Connect
@@ -179,6 +196,75 @@ package body NATS.Connections is
       Publish (C, Subject, Data'Address, Data'Length);
    end Publish;
 
+   --  Publish a message built with `natsMsg_Create` + `natsMsgHeader_Set`
+   --  (the first value of a key) / `natsMsgHeader_Add` (repeated values),
+   --  sent with `natsConnection_PublishMsg` and destroyed afterwards.
+   procedure Publish_Msg_With_Headers
+     (C       : in out Connection;
+      Subject : String;
+      Data    : System.Address;
+      Data_Len : Natural;
+      H       : Headers.Headers)
+   is
+      Msg_C : NATSMsg_Access := null;
+      Subj  : chars_ptr := New_String (Subject);
+   begin
+      if not Live (C) then
+         raise NATS_Error with "[Error]: not connected";
+      end if;
+      C.Last :=
+        Status_To_Thick
+          (natsMsg_Create
+             (Msg_C'Address, Subj, Null_Ptr, To_Chars (Data),
+              Interfaces.C.int (Data_Len)));
+      Raise_On (C.Last);
+      for I in 1 .. H.Count loop
+         declare
+            Key_C : chars_ptr := New_String (H.Key (I));
+            Val_C : chars_ptr := New_String (H.Value (I));
+         begin
+            C.Last :=
+              Status_To_Thick (natsMsgHeader_Set (Msg_C, Key_C, Val_C));
+            Val_C.Free;
+            Key_C.Free;
+            Raise_On (C.Last);
+         end;
+      end loop;
+      C.Last := Status_To_Thick (natsConnection_PublishMsg (C.C_Conn, Msg_C));
+      Raise_On (C.Last);
+      natsMsg_Destroy (Msg_C);
+      Subj.Free;
+   exception
+      when others =>
+         if Msg_C /= null then
+            natsMsg_Destroy (Msg_C);
+         end if;
+         Subj.Free;
+         raise;
+   end Publish_Msg_With_Headers;
+
+   procedure Publish
+     (C       : in out Connection;
+      Subject : String;
+      Data    : String;
+      H       : Headers.Headers)
+   is
+   begin
+      Publish_Msg_With_Headers
+        (C, Subject, Data'Address, Data'Length, H);
+   end Publish;
+
+   procedure Publish
+     (C       : in out Connection;
+      Subject : String;
+      Data    : Ada.Streams.Stream_Element_Array;
+      H       : Headers.Headers)
+   is
+   begin
+      Publish_Msg_With_Headers
+        (C, Subject, Data'Address, Data'Length, H);
+   end Publish;
+
    procedure Subscribe
      (C           : in out Connection;
       S           : in out Subscriptions.Subscription;
@@ -270,6 +356,76 @@ package body NATS.Connections is
       C.Handler := Handler;
       subj_c.Free;
       S.Set (Sub_C);
+   end Subscribe;
+
+   --  The timeout variant: the C library invokes the same callback with a
+   --  NULL message when the subscription times out; dispatch that to
+   --  Handler.On_Error (Timeout) instead of dereferencing a null message.
+   procedure MsgHandler_Timeout
+     (C_Connection   : access NATS.Low_Level.nats_nats_h.natsConnection;
+      C_Subscription : access NATS.Low_Level.nats_nats_h.natsSubscription;
+      C_Mag          : access NATS.Low_Level.nats_nats_h.natsMsg;
+      Ada_Connection : System.Address)
+   is
+      pragma Unreferenced (C_Connection, C_Subscription);
+      Connection : constant Connection_Access :=
+        As_Connection_Access (Ada_Connection);
+      Msg        : Messages.Message;
+   begin
+      if C_Mag = null then
+         Connection.Handler.On_Error
+           (Timeout, "subscription timed out");
+      else
+         Msg.Set (NATSMsg_Access (C_Mag), True);
+         Connection.Handler.On_Data (Msg);
+      end if;
+   end MsgHandler_Timeout;
+
+   procedure Subscribe
+     (C           : aliased in out Connection;
+      S           : in out Subscriptions.Subscription;
+      Subject     : String;
+      Handler     : Handler_Access;
+      Timeout     : Duration;
+      Queue_Group : String := "")
+   is
+      Sub_C   : aliased NATSSubscription_Access;
+      subj_c  : Interfaces.C.Strings.chars_ptr;
+      queue_c : Interfaces.C.Strings.chars_ptr;
+
+   begin
+      if not Live (C) then
+         raise NATS_Error with "[Error]: not connected";
+      end if;
+      subj_c := Interfaces.C.Strings.New_String (Subject);
+      if Queue_Group = "" then
+         C.Last :=
+           Status_To_Thick
+             (natsConnection_SubscribeTimeout
+                (Sub_C'Address,
+                 C.C_Conn,
+                 subj_c,
+                 To_MS (Timeout),
+                 MsgHandler_Timeout'Access,
+                 C'Address));
+      else
+         queue_c := Interfaces.C.Strings.New_String (Queue_Group);
+         C.Last :=
+           Status_To_Thick
+             (natsConnection_QueueSubscribeTimeout
+                (Sub_C'Address,
+                 C.C_Conn,
+                 subj_c,
+                 queue_c,
+                 To_MS (Timeout),
+                 MsgHandler_Timeout'Access,
+                 C'Address));
+         queue_c.Free;
+      end if;
+      C.Handler := Handler;
+      subj_c.Free;
+      S.Set (Sub_C);
+      Raise_On (C.Last);
    end Subscribe;
 
    function Request
@@ -431,6 +587,50 @@ package body NATS.Connections is
 
    function Last_Status (C : Connection) return NATS.Status_Code
    is (C.Last);
+
+   --  The URL of the server this connection is established with.
+   function Connected_URL (C : Connection) return String is
+      Buffer : aliased String (1 .. 256) := (others => Character'Val (0));
+      function As_Chars is new
+        Ada.Unchecked_Conversion (System.Address, chars_ptr);
+      Lock : GNATCOLL.Locks.Scoped_Lock (Package_Lock'Access)
+        with Unreferenced;
+      St : Status_Code;
+   begin
+      if not Live (C) then
+         return "";
+      end if;
+      St :=
+        Status_To_Thick
+          (natsConnection_GetConnectedUrl
+             (C.C_Conn, As_Chars (Buffer'Address), Interfaces.C.size_t (Buffer'Length - 1)));
+      if St /= Ok then
+         return "";
+      end if;
+      return As_Chars (Buffer'Address).Value;
+   end Connected_URL;
+
+   --  The last I/O or protocol error on this connection.
+   function Last_Error (C : Connection) return String is
+      Buffer : aliased String (1 .. 1024) := (others => Character'Val (0));
+      function As_Chars is new
+        Ada.Unchecked_Conversion (System.Address, chars_ptr);
+      Lock : GNATCOLL.Locks.Scoped_Lock (Package_Lock'Access)
+        with Unreferenced;
+      St : Status_Code;
+   begin
+      if not Live (C) then
+         return "";
+      end if;
+      St :=
+        Status_To_Thick
+          (natsConnection_ReadLastError
+             (C.C_Conn, As_Chars (Buffer'Address), Interfaces.C.size_t (Buffer'Length - 1)));
+      if St /= Ok then
+         return "";
+      end if;
+      return As_Chars (Buffer'Address).Value;
+   end Last_Error;
 
    overriding
    procedure Finalize (C : in out Connection) is

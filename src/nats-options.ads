@@ -558,9 +558,9 @@ package NATS.Options is
    --  Controls whether a generic server protocol error triggers a reconnect
    --  instead of permanently closing the connection.
    --
-   --  When a `NATS Server` sends a generic `-ERR` on an established connection —
+   --  When a `NATS Server` sends a generic `-ERR` on an established connection --
    --  for example `'Maximum Connections Exceeded'` when the server's connection
-   --  limit is briefly hit — the default behaviour is to call the closed callback
+   --  limit is briefly hit -- the default behaviour is to call the closed callback
    --  and stop all reconnect attempts, regardless of
    --  #natsOptions_SetAllowReconnect() or #natsOptions_SetMaxReconnect() settings.
    --
@@ -1152,6 +1152,39 @@ package NATS.Options is
    --     retry       : Boolean;
    --     connectedCb : natsConnectionHandler;
    --     closure     : System.Address);
+
+   --  Connection-event handler interfaces (see also SetClosedCB below).
+   --
+   --  The C library invokes these callbacks from its own threads; the
+   --  handler objects must stay alive for the lifetime of the connection.
+   --
+   --  Invoked when an asynchronous connect (retry-on-failed-connect)
+   --  succeeds. Not invoked when the connect call itself returned Ok.
+   type Connected_Handler is limited interface;
+   procedure On_Connected
+     (This : in out Connected_Handler; Url : String) is null;
+   type Connected_Handler_Access is access all Connected_Handler'Class;
+
+   --  Invoked when the connection is terminally closed (after all
+   --  reconnect attempts failed, when reconnection is allowed).
+   type Closed_Handler is limited interface;
+   procedure On_Closed
+     (This : in out Closed_Handler; Error : String) is null;
+   type Closed_Handler_Access is access all Closed_Handler'Class;
+
+   --  Instructs the library to retry a failed initial connect using the
+   --  reconnect attempts / delay settings. With `Connected` null the
+   --  connect call blocks until it succeeds or exhausts the attempts; with
+   --  a handler the call may return Nats.Not_Yet_Connected and the handler
+   --  is invoked when (if) the connect succeeds asynchronously.
+   procedure Set_Retry_On_Failed_Connect
+     (opts : in out Option; retry : Boolean := True;
+      Connected : Connected_Handler_Access := null);
+
+   --  Registers the handler invoked when the connection is terminally
+   --  closed; pass null to clear a previously registered handler.
+   procedure Set_Closed_CB
+     (opts : in out Option; Handler : Closed_Handler_Access);
 
    --  Sets the callbacks to fetch user JWT and sign server's nonce.
    --

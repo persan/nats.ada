@@ -160,6 +160,136 @@ package body NATS.Options is
            (opts.Impl, Token_Bridge'Access, Token_Boxes (Index)'Address));
    end SetTokenHandler;
 
+   ---------------------------------------------------------------------------
+   --  Connection-event handler bridging (connected / closed callbacks).
+   --
+   --  Same closure-pool approach as the token handler: a static pool of
+   --  boxes carries the user's handler accesses, and the C trampolines
+   --  dispatch through the box. The callbacks are invoked from library
+   --  threads.
+   ---------------------------------------------------------------------------
+
+   type Event_Box is record
+      Connected : Connected_Handler_Access;
+      Closed    : Closed_Handler_Access;
+   end record;
+
+   Event_Boxes : array (1 .. 32) of Event_Box;
+
+   type Event_Box_Access is access all Event_Box;
+   function As_Event_Box is new
+     Ada.Unchecked_Conversion (System.Address, Event_Box_Access);
+
+   procedure Connected_Bridge
+     (NC : access natsConnection; Closure : System.Address)
+   with Convention => C;
+
+   procedure Connected_Bridge
+     (NC : access natsConnection; Closure : System.Address)
+   is
+      Buffer : aliased String (1 .. 256) := (others => Character'Val (0));
+      function As_Chars is new
+        Ada.Unchecked_Conversion (System.Address, chars_ptr);
+   begin
+      if As_Event_Box (Closure).Connected /= null then
+         if Status_To_Thick
+              (natsConnection_GetConnectedUrl
+                 (NC, As_Chars (Buffer'Address), 255)) = Ok
+         then
+            As_Event_Box (Closure).Connected.On_Connected
+              (As_Chars (Buffer'Address).Value);
+         end if;
+      end if;
+   end Connected_Bridge;
+
+   procedure Closed_Bridge
+     (NC : access natsConnection; Closure : System.Address)
+   with Convention => C;
+
+   procedure Closed_Bridge
+     (NC : access natsConnection; Closure : System.Address)
+   is
+      Buffer : aliased String (1 .. 1024) := (others => Character'Val (0));
+      function As_Chars is new
+        Ada.Unchecked_Conversion (System.Address, chars_ptr);
+   begin
+      if As_Event_Box (Closure).Closed /= null then
+         if Status_To_Thick
+              (natsConnection_ReadLastError
+                 (NC, As_Chars (Buffer'Address), 1023)) = Ok
+         then
+            As_Event_Box (Closure).Closed.On_Closed
+              (As_Chars (Buffer'Address).Value);
+         end if;
+      end if;
+   end Closed_Bridge;
+
+   procedure Set_Retry_On_Failed_Connect
+     (opts : in out Option; retry : Boolean := True;
+      Connected : Connected_Handler_Access := null)
+   is
+      Index : Natural := 0;
+   begin
+      if Connected /= null then
+         for I in Event_Boxes'Range loop
+            if Event_Boxes (I).Connected = null
+              and then Event_Boxes (I).Closed = null
+            then
+               Index := I;
+               exit;
+            end if;
+         end loop;
+         if Index = 0 then
+            raise NATS_Error
+              with "no free connection-event handler slot (maximum "
+              & Integer'Image (Event_Boxes'Length) & ")";
+         end if;
+         Event_Boxes (Index).Connected := Connected;
+      end if;
+      Check
+        (natsOptions_SetRetryOnFailedConnect
+           (opts.Impl,
+            bool (retry),
+            (if Connected = null
+             then null
+             else Connected_Bridge'Access),
+            (if Connected = null
+             then System.Null_Address
+             else Event_Boxes (Index)'Address)));
+   end Set_Retry_On_Failed_Connect;
+
+   procedure Set_Closed_CB
+     (opts : in out Option; Handler : Closed_Handler_Access)
+   is
+      Index : Natural := 0;
+   begin
+      if Handler /= null then
+         for I in Event_Boxes'Range loop
+            if Event_Boxes (I).Connected = null
+              and then Event_Boxes (I).Closed = null
+            then
+               Index := I;
+               exit;
+            end if;
+         end loop;
+         if Index = 0 then
+            raise NATS_Error
+              with "no free connection-event handler slot (maximum "
+              & Integer'Image (Event_Boxes'Length) & ")";
+         end if;
+         Event_Boxes (Index).Closed := Handler;
+      end if;
+      Check
+        (natsOptions_SetClosedCB
+           (opts.Impl,
+            (if Handler = null
+             then null
+             else Closed_Bridge'Access),
+            (if Handler = null
+             then System.Null_Address
+             else Event_Boxes (Index)'Address)));
+   end Set_Closed_CB;
+
    procedure SetNoRandomize
      (opts : in out Option; noRandomize : Boolean := True) is
    begin

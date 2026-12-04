@@ -3,6 +3,7 @@
 --  This body is where the thin layer is touched (body-only `with`s, per the
 --  "no Low_Level visibility in user-facing specs" rule). The spec above only
 --  ever shows the standard `System.Address` type.
+with Ada.Text_IO;
 with Ada.Unchecked_Conversion;
 with Interfaces.C;
 with Interfaces.C.Strings;
@@ -146,7 +147,7 @@ package body NATS.Messages is
               Status_To_Thick
                 (natsMsgHeader_Keys (M.C_Msg, KeysAdr'Address, NKeys'Access));
 
-            if St = Ok or else NKeys > 0 then
+            if St = Ok and then NKeys > 0 then
 
                K := Interfaces.C.int'Min (NKeys, Max_K);
                Dummy := C_Memcpy
@@ -157,7 +158,15 @@ package body NATS.Messages is
                   if Key_Buf (I) = Null_Ptr then
                      null;
                   else
-                     Key_Str := Interfaces.C.Strings.Value (Key_Buf (I));
+                     declare
+                        KS : constant String :=
+                          Interfaces.C.Strings.Value
+                            (Key_Buf (I),
+                             Interfaces.C.size_t (128));
+                     begin
+                        Key_Str (1 .. KS'Length) := KS;
+                        Key_C := Interfaces.C.Strings.New_String (KS);
+                     end;
                      Key_C := Interfaces.C.Strings.New_String (Key_Str);
                      St :=
                        Status_To_Thick
@@ -172,9 +181,14 @@ package body NATS.Messages is
                            Interfaces.C.size_t (V) * Ptr_Size);
                         for J in 1 .. V loop
                            if Val_Buf (J) /= Null_Ptr then
-                              Val_Str :=
-                                Interfaces.C.Strings.Value (Val_Buf (J));
-                              NATS.Headers.Append (Result, Key_Str, Val_Str);
+                              declare
+                                 VS : constant String :=
+                                   Interfaces.C.Strings.Value
+                                     (Val_Buf (J),
+                                      Interfaces.C.size_t (128));
+                              begin
+                                 NATS.Headers.Append (Result, Key_Str, VS);
+                              end;
                            end if;
                         end loop;
                         System.CRTL.free (ValAdr);
