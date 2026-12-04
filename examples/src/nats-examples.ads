@@ -4,6 +4,9 @@ with GNATCOLL;
 with GNATCOLL.Opt_Parse;
 with Ada.Strings.Unbounded;
 with Ada.Calendar;
+with NATS.Connections;
+with NATS.Messages;
+with NATS.Options;
 
 package NATS.Examples is
    package Args is
@@ -128,4 +131,57 @@ package NATS.Examples is
      (Label : String; Count : Natural; Start : Ada.Calendar.Time);
    --  Prints "<Label> N messages in X milliseconds (Y msgs/sec)", like
    --  printPerf() in examples.h.
+
+   ---------------------------------------------------------------------
+   --  Demo handler objects for the asynctimeout.c / connect.c ports.
+   --
+   --  The C examples use static callbacks; the Ada ports need handler
+   --  objects whose accessibility level matches the handler-access types
+   --  of the thick API, i.e. library level.
+   ---------------------------------------------------------------------
+
+   use Ada.Calendar;
+
+   --  Shared state between the library's delivery thread and the main
+   --  task of the asynctimeout port (the C example notes it should use a
+   --  mutex and skips it "for demo purposes"; Ada gives us the real thing
+   --  for free).
+   protected AT_State is
+      procedure Msg;
+      --  One message was received.
+
+      procedure Timed_Out;
+      --  The subscription timed out.
+
+      function Done (Total : Natural) return Boolean;
+      --  True when Timed_Out happened, or Total messages were received.
+   private
+      Count     : Natural := 0;
+      Expired : Boolean := False;
+   end AT_State;
+
+   type AT_Handler is new Connections.Handler with null record;
+   overriding
+   procedure On_Data (This : in out AT_Handler; Msg : Messages.Message);
+   overriding
+   procedure On_Error
+     (This : in out AT_Handler; Code : Status_Code; Text : String);
+   AT_Events : aliased AT_Handler;
+
+   --  connect.c: the closed handler prints the last connection error.
+   type Connect_Closed_Handler is new Options.Closed_Handler
+   with null record;
+   overriding
+   procedure On_Closed
+     (This : in out Connect_Closed_Handler; Error : String);
+   Connect_Closed : aliased Connect_Closed_Handler;
+
+   --  connect.c: the subscriber prints and counts the received messages.
+   type Connect_Sub_Handler is new Connections.Handler with null record;
+   overriding
+   procedure On_Data
+     (This : in out Connect_Sub_Handler; Msg : Messages.Message);
+   Connect_Sub : aliased Connect_Sub_Handler;
+   function Connect_Count return Natural;
+
 end NATS.Examples;

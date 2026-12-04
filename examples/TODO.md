@@ -13,10 +13,12 @@ Ports of the C example suite. The buildable tree mirrors the C layout under
 | queuegroup.c | src/nats-examples-queuegroup.adb | Nats.Examples.Queue_Group | built |
 | replier.c (root) | src/nats-examples-replier-load.adb | Nats.Examples.Replier_Load | built |
 | requestor.c (root) | src/nats-examples-requestor-load.adb | Nats.Examples.Requestor_Load | built |
-| asynctimeout.c | pending/nats-examples-asynctimeout.adb | Nats.Examples.Async_Timeout | edit 2 |
-| connect.c | pending/nats-examples-connect.adb | Nats.Examples.Connect | edit 3 |
+| asynctimeout.c | src/nats-examples-asynctimeout.adb | Nats.Examples.Async_Timeout | built |
+| connect.c | src/nats-examples-connect.adb | Nats.Examples.Connect | built |
+| js-pub.c | src/nats-examples-js_pub.adb | Nats.Examples.Js_Pub | built (needs -js server) |
+| js-sub.c | src/nats-examples-js_sub.adb | Nats.Examples.Js_Sub | built (needs -js server) |
 | getstarted/asyncsub.c | src/getstarted/nats-examples-asyncsub.adb | Nats.Examples.Async_Sub | built |
-| getstarted/headers.c | pending/getstarted/nats-examples-headers.adb | Nats.Examples.Headers | edit 1 |
+| getstarted/headers.c | src/getstarted/nats-examples-headers.adb | Nats.Examples.Headers | built |
 | getstarted/pubbytes.c | src/getstarted/nats-examples-pubbytes.adb | Nats.Examples.Pub_Bytes | built |
 | getstarted/pubmsg.c | src/getstarted/nats-examples-pubmsg.adb | Nats.Examples.Pub_Msg | built |
 | getstarted/pubstr.c | src/getstarted/nats-examples-pubstr.adb | Nats.Examples.Pub_Str | built |
