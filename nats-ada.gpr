@@ -26,6 +26,6 @@ library project NATS.Ada is
    end Binder;
 
    for Excluded_Source_Files use project'Excluded_Source_Files & ("nats-typed_data.ads","nats-typed_data.adb");
-   for Excluded_Source_Files use project'Excluded_Source_Files & ("nats-jetstream.ads","nats-jetstream.adb");
+   -- for Excluded_Source_Files use project'Excluded_Source_Files & ("nats-jetstream.ads","nats-jetstream.adb");
    for Excluded_Source_Files use project'Excluded_Source_Files & ("nats-micro.ads");
 end NATS.Ada;

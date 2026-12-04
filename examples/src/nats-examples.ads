@@ -98,6 +98,31 @@ package NATS.Examples is
            Default_Val => Default_Timeout,
            Usage_Text  => f"Timeout,  in duration default is: infinite");
 
+      --  JetStream examples (js_pub, js_sub) get their stream/consumer
+      --  names from here; declaring the options OUTSIDE of this package
+      --  (against this Parser) crashes at program exit inside the
+      --  GNATCOLL.Opt_Parse finalization, so keep all options here.
+      Default_Stream : constant Unbounded_String :=
+        To_Unbounded_String ("jetstream_ada");
+      package Stream is new
+        GNATCOLL.Opt_Parse.Parse_Option
+          (Parser      => Parser,
+           Long        => "--stream",
+           Arg_Type    => Unbounded_String,
+           Default_Val => Default_Stream,
+           Usage_Text  => f"Stream name, default is: {Default_Stream}");
+
+      Default_Durable : constant Unbounded_String :=
+        To_Unbounded_String ("jetstream_ada_dur");
+      package Durable is new
+        GNATCOLL.Opt_Parse.Parse_Option
+          (Parser      => Parser,
+           Long        => "--durable",
+           Arg_Type    => Unbounded_String,
+           Default_Val => Default_Durable,
+           Usage_Text  => f"Durable consumer name, default is: "
+                          & "{Default_Durable}");
+
    end Args;
    procedure Print_Perf
      (Label : String; Count : Natural; Start : Ada.Calendar.Time);

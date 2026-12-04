@@ -30,6 +30,11 @@ project NATS.Ada.Examples  is
    
    for Main use project'Main & ("nats-examples-sync_sub.adb");
 
+   --  JetStream ports (requires a JetStream-enabled server, see
+   --  nats-server -js -p 4222):
+   for Main use project'Main & ("nats-examples-js_pub.adb");
+   for Main use project'Main & ("nats-examples-js_sub.adb");
+
    --  for Main use project'Main & ("nats-examples-syncsub.adb");
    
    package Builder extends NATS.Ada.Builder is
