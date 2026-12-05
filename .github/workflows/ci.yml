@@ -143,9 +143,26 @@ jobs:
           DL_OK=0
           for VER in "${NATS_SERVER_VERSION}" v2.13.0; do
             echo "Trying nats-server $VER ..."
-            ASSET_ID=$(curl -s -H "Authorization: Bearer ${GH_TOKEN}" \
-              "https://api.github.com/repos/nats-io/nats-server/releases/tags/${VER}/assets?per_page=100" \
-              | python3 -c "import json,sys; a=json.load(sys.stdin); print(next((x['id'] for x in a if x['name'].endswith('linux-amd64.tar.gz')), ''))")
+            RESP=$(curl -s -H "Authorization: Bearer ${GH_TOKEN}" \
+              "https://api.github.com/repos/nats-io/nats-server/releases/tags/${VER}/assets?per_page=100")
+            #  In the asset JSON, "id" sits a few lines above "name".
+            ASSET_ID=$(echo "$RESP" \
+              | grep -B8 '"name": "nats-server-.*-linux-amd64\.tar\.gz"' \
+              | grep -oE '"id": [0-9]+' | tail -n1 | tr -dc '[0-9]')
+            if [ -z "$ASSET_ID" ]; then
+              echo "asset API did not yield an id; response begins with:"
+              echo "$RESP" | head -c 300; echo
+              #  Fallback: the public download URL (its redirect target can
+              #  occasionally 404, so retry).
+              for ATTEMPT in 1 2 3; do
+                curl -sfL --max-time 180 -o "$HOME/nats-server.tgz" \
+                  "https://github.com/nats-io/nats-server/releases/download/${VER}/nats-server-${VER#v}-linux-amd64.tar.gz" \
+                  && tar -tzf "$HOME/nats-server.tgz" >/dev/null 2>&1 \
+                  && { DL_OK=1; echo "Downloaded via public URL ($VER)"; break; }
+                rm -f "$HOME/nats-server.tgz"; sleep 5
+              done
+              if [ "$DL_OK" = "1" ]; then break; fi
+            fi
             echo "asset id: ${ASSET_ID:-none}"
             if [ -n "$ASSET_ID" ]; then
               curl -sL -H "Authorization: Bearer ${GH_TOKEN}" \
