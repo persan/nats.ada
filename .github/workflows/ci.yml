@@ -133,56 +133,16 @@ jobs:
         run: gprbuild -p -P tests/nats-ada-tests.gpr
 
       - name: Start nats-server (JetStream) and run the full test suite
-        env:
-          GH_TOKEN: ${{ github.token }}
         run: |
-          #  Download and start a server with JetStream enabled. The public
-          #  release-asset GET redirects can intermittently 404, so fetch
-          #  the tarball through the authenticated asset API endpoint.
-          mkdir -p "$HOME/nats-server"
-          DL_OK=0
-          for VER in "${NATS_SERVER_VERSION}" v2.13.0; do
-            echo "Trying nats-server $VER ..."
-            RESP=$(curl -s -H "Authorization: Bearer ${GH_TOKEN}" \
-              "https://api.github.com/repos/nats-io/nats-server/releases/tags/${VER}/assets?per_page=100")
-            #  In the asset JSON, "id" sits a few lines above "name".
-            ASSET_ID=$(echo "$RESP" \
-              | grep -B8 '"name": "nats-server-.*-linux-amd64\.tar\.gz"' \
-              | grep -oE '"id": [0-9]+' | tail -n1 | tr -dc '[0-9]')
-            if [ -z "$ASSET_ID" ]; then
-              echo "asset API did not yield an id; response begins with:"
-              echo "$RESP" | head -c 300; echo
-              #  Fallback: the public download URL over HTTP/1.1 (HTTP/2 GETs
-              #  to the release CDN have been observed to 404; retry too).
-              for ATTEMPT in 1 2 3; do
-                curl -sfL --http1.1 --max-time 180 -o "$HOME/nats-server.tgz" \
-                  "https://github.com/nats-io/nats-server/releases/download/${VER}/nats-server-${VER#v}-linux-amd64.tar.gz" \
-                  && tar -tzf "$HOME/nats-server.tgz" >/dev/null 2>&1 \
-                  && { DL_OK=1; echo "Downloaded via public URL over HTTP/1.1 ($VER)"; break; }
-                rm -f "$HOME/nats-server.tgz"; sleep 5
-              done
-              if [ "$DL_OK" = "1" ]; then break; fi
-            fi
-            echo "asset id: ${ASSET_ID:-none}"
-            if [ -n "$ASSET_ID" ]; then
-              curl -sL -H "Authorization: Bearer ${GH_TOKEN}" \
-                   -H "Accept: application/octet-stream" \
-                   -o "$HOME/nats-server.tgz" \
-                   "https://api.github.com/repos/nats-io/nats-server/releases/assets/${ASSET_ID}"
-              if tar -tzf "$HOME/nats-server.tgz" >/dev/null 2>&1; then
-                DL_OK=1
-                echo "Downloaded nats-server $VER"
-                break
-              fi
-            fi
-            rm -f "$HOME/nats-server.tgz"
-            sleep 5
-          done
-          [ "$DL_OK" = "1" ] || { echo "::error::could not download any nats-server release"; exit 1; }
-          tar -xzf "$HOME/nats-server.tgz" -C "$HOME/nats-server" --strip-components=1
-          "$HOME/nats-server/nats-server" --version
+          #  Ubuntu runners cannot reliably GET github release assets
+          #  (release CDN intermittently 404s from those egress IPs), but
+          #  nats-server is packaged: install it via apt. JetStream is built
+          #  into every nats-server >= 2.0, so --js just works.
+          sudo apt-get update -q
+          sudo apt-get install -y -q nats-server
+          nats-server --version
 
-          "$HOME/nats-server/nats-server" --js -p 4222 &
+          nats-server --js -p 4222 &
           SRV_PID=$!
           trap 'kill $SRV_PID 2>/dev/null || true' EXIT
 
