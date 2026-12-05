@@ -1,0 +1,33 @@
+name = "nats"
+description = "Ada bindings for NATS: core, JetStream and KV"
+long-description = """
+Thick, idiomatic Ada bindings for the NATS messaging system, wrapped around
+nats.c 3.15.0. One Ada package per C class, with every natsStatus mapped to
+the NATS.NATS_Error exception (including the C-level error text and JetStream
+jsErrCode detail).
+
+Layering:
+  * NATS (core): connections, publish/subscribe (sync + async), headers,
+    replies, request/reply
+  * NATS.JetStream: streams, consumers, publish with acks, pull/fetch
+  * NATS.KV: KV buckets with sync + async gets
+
+The low-level access to nats.c is generated from the C headers; the thick
+layer on top is hand-written. Source files are Latin-1 encoded.
+
+A nats.c based server is required at runtime (nats-server, run a JetStream
+capable one with --js for the JetStream and KV layers). The library links
+against nats.c which must be built first; see the repository README for the
+one-command build (Makefile / build-nats-c.py).
+"""
+version = "0.1.0"
+licenses = "Apache-2.0"
+website = "https://github.com/persan/nats.ada"
+tags = ["nats", "messaging", "pubsub", "jetstream", "kv", "bindings"]
+authors = ["Per Sandberg"]
+maintainers = ["Per Sandberg <persan@users.noreply.github.com>"]
+maintainers-logins = ["persan"]
+project-files = ["nats-ada.gpr"]
+
+[[depends-on]]
+gnatcoll = "^26.0.0"

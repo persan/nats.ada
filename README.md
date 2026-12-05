@@ -70,6 +70,22 @@ Identifying traits of the thick layer:
 
 ## Building
 
+### Via Alire
+
+The project is an Alire crate (`alire.toml`, crate name `nats`). With
+[Alire](https://alire.ada.dev/) installed and `nats.c` built (below):
+
+```sh
+alr build
+```
+
+Alire resolves and builds the dependencies (gnatcoll) and the community
+toolchain automatically, then builds the library project `nats-ada.gpr`.
+Other Alire-based projects can depend on it with `alr with nats` — the
+crate's only exposed project file is `nats-ada.gpr`.
+
+### Directly with gprbuild
+
 The library builds with GNAT (developed on GNAT Pro 27.0w / gnat 27, Ada
 2022-ish flags, Latin-1 sources):
 
