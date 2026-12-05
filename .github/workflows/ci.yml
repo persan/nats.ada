@@ -85,6 +85,18 @@ jobs:
           fi
           echo "GPR_PROJECT_PATH=${AUNIT_DIRS}${GNATCOLL_DIR}" >> "$GITHUB_ENV"
 
+      - name: Put the Alire toolchain on PATH
+        run: |
+          #  setup-alire installs gnat_native/gprbuild into Alire's sandbox
+          #  but does not put them on PATH. Locate the bin dirs and expose
+          #  them to the remaining steps.
+          {
+            find "$HOME" -type f \( -name gnat -o -name gprbuild -o -name gnatmake \) 2>/dev/null \
+              | xargs -r -n1 dirname | sort -u
+          } > /tmp/toolchain-bins.txt
+          cat /tmp/toolchain-bins.txt
+          for d in $(cat /tmp/toolchain-bins.txt); do echo "$d" >> "$GITHUB_PATH"; done
+
       - name: Show toolchain version
         run: |
           gnat --version
