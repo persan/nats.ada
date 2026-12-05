@@ -107,9 +107,15 @@ jobs:
 
       - name: Build the NATS C library
         #  Builds nats.c with cmake and installs it into nats.c.bin/usr/local,
-        #  where nats-c.gpr (externally built) picks it up.
+        #  where nats-c.gpr (externally built) picks it up. TLS is disabled so
+        #  the static library links without OpenSSL (unused by the bindings).
         run: |
-          make nats.c
+          mkdir -p nats.c.build
+          cd nats.c.build
+          cmake -DNATS_BUILD_WITH_TLS=OFF ../nats.c
+          make -j4
+          make install DESTDIR=$PWD/../nats.c.bin
+          cd ..
           #  nats-c.gpr looks for the libraries under lib64/ on non-Windows,
           #  while cmake installs to lib/: bridge the two layouts.
           if [ ! -e nats.c.bin/usr/local/lib64 ]; then
