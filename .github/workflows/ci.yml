@@ -141,9 +141,21 @@ jobs:
           sudo apt-get update -q
           sudo apt-get install -y -q nats-server
           nats-server --version
+          #  The packaged server installs a system service that listens on
+          #  4222 (without JetStream): stop it so ours can bind with --js.
+          sudo systemctl stop nats-server 2>/dev/null || true
+          sudo systemctl disable nats-server 2>/dev/null || true
+          sudo pkill -f nats-server 2>/dev/null || true
+          sleep 1
 
-          nats-server --js -p 4222 &
-          SRV_PID=$!
+          for ATTEMPT in 1 2 3; do
+            nats-server --js -p 4222 &
+            SRV_PID=$!
+            sleep 2
+            if kill -0 $SRV_PID 2>/dev/null; then break; fi
+            echo "nats-server start attempt $ATTEMPT failed; retrying"
+            sleep 2
+          done
           trap 'kill $SRV_PID 2>/dev/null || true' EXIT
 
           #  Wait until it accepts connections (max ~30 s).
