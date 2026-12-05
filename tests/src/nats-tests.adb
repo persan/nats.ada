@@ -68,8 +68,10 @@ package body NATS.Tests is
    begin
       Assert (V'Length > 0,
               "Get_Version returns a non-empty string (got """ & V & """)");
+      pragma Warnings (Off, "condition is always True");
       Assert (NATS.Version = "3.15.0",
               "Version constant is ""3.15.0"" (got """ & NATS.Version & """)");
+      pragma Warnings (On, "condition is always True");
    end Version_Strings;
 
    --------------------
@@ -80,9 +82,11 @@ package body NATS.Tests is
       N : constant Long_Integer := NATS.Get_Version_Number;
    begin
       Assert (N > 0, "Get_Version_Number > 0 (got " & Long_Integer'Image (N) & ")");
+      pragma Warnings (Off, "condition is always True");
       Assert (NATS.VersionNumber = 16#03_0F_00#,
               "VersionNumber constant = 16#03_0F_00# (got "
               & Long_Integer'Image (NATS.VersionNumber) & ")");
+      pragma Warnings (On, "condition is always True");
    end Version_Number;
 
    ----------------------
@@ -124,9 +128,11 @@ package body NATS.Tests is
    procedure Default_Url (Test : in out AUnit.Test_Cases.Test_Case'Class) is
       pragma Unreferenced (Test);
    begin
+      pragma Warnings (Off, "condition is always True");
       Assert (NATS.NATS_DEFAULT_URL = "nats://localhost:4222",
               "NATS_DEFAULT_URL = ""nats://localhost:4222"" (got """
               & NATS.NATS_DEFAULT_URL & """)");
+      pragma Warnings (On, "condition is always True");
    end Default_Url;
 
    ----------------

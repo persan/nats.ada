@@ -11,7 +11,6 @@
 --    async-publish API yet, so this port is synchronous only.
 --  * The acknowledgement (Pub_Ack) of every message is available; the
 --    duplicate flag is reported like the C example does.
-with Ada.Calendar;
 with Ada.Exceptions;
 with Ada.Text_IO;
 with NATS.Connections;
@@ -70,7 +69,6 @@ begin
                 & f"'{To_String (Subject)}'");
 
       declare
-         use Ada.Calendar;
          Start : constant Time := Clock;
       begin
          for The_Count in 1 .. Total loop

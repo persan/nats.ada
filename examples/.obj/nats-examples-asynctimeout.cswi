@@ -1,0 +1,12 @@
+20261205071804
+-c
+-x
+ada
+-gnatA
+-g
+-gnatX0
+-gnatwa
+-g
+-gnaty
+-gnatyM128
+-fPIE

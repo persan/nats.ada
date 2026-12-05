@@ -10,14 +10,11 @@
 --  * The C callback destroys the subscription from the handler; the port
 --    unsubscribes from the main thread after the timeout or the count.
 with Ada.Text_IO;
-with NATS;
 with NATS.Connections;
-with NATS.Examples;
 with NATS.Subscriptions;
 
 procedure NATS.Examples.Async_Timeout is
    use Ada.Text_IO;
-   use type NATS.Status_Code;
 
    Total : constant Natural := 10;
    --  The C default for -count.

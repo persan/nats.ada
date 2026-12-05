@@ -4,7 +4,9 @@ with GNATCOLL;
 with GNATCOLL.Opt_Parse;
 with Ada.Strings.Unbounded;
 with Ada.Calendar;
+with Interfaces;
 with NATS.Connections;
+with NATS.KV;
 with NATS.Messages;
 with NATS.Options;
 
@@ -183,5 +185,42 @@ package NATS.Examples is
      (This : in out Connect_Sub_Handler; Msg : Messages.Message);
    Connect_Sub : aliased Connect_Sub_Handler;
    function Connect_Count return Natural;
+
+   --  kv-get-async.c: the async-get callbacks run on library threads and
+   --  must not block, so they only push the outcome on this protected FIFO
+   --  (the Ada stand-in for the C example's mutex/condvar work queue); the
+   --  main task pops and prints. On success the bridge hands a transient
+   --  entry: the text payload is copied at push time.
+   type KV_Get_Result is record
+      Valid : Boolean := False;
+      Key   : Ada.Strings.Unbounded.Unbounded_String;
+      Rev   : Interfaces.Unsigned_64 := 0;
+      Value : Ada.Strings.Unbounded.Unbounded_String;
+      Code  : Status_Code := NATS.Not_Found;
+   end record;
+   type KV_Result_Array is array (1 .. 256) of KV_Get_Result;
+
+   protected Results_Queue is
+      procedure Push
+        (Key : String; Revision : Interfaces.Unsigned_64; Val : String;
+         Code : Status_Code);
+      entry Pop (Out_It : out KV_Get_Result);
+   private
+      Slots   : KV_Result_Array;
+      Head    : Natural := 0;   -- next slot to pop
+      Tail    : Natural := 0;   -- next free slot
+      Pending : Natural := 0;   -- items in the queue
+   end Results_Queue;
+
+   --  The demo async-get handler (library level: the C closures point at
+   --  it, so it must outlive the main procedure's declarative part).
+   type KV_Get_Handler is new NATS.KV.Get_Handler with null record;
+   overriding
+   procedure On_Get
+     (This     : in out KV_Get_Handler;
+      Key      : String;
+      E        : NATS.KV.Kv_Entry;
+      Code     : Status_Code);
+   KV_Get : aliased KV_Get_Handler;
 
 end NATS.Examples;

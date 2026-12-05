@@ -590,7 +590,7 @@ package body NATS.Connections is
 
    --  The URL of the server this connection is established with.
    function Connected_URL (C : Connection) return String is
-      Buffer : aliased String (1 .. 256) := (others => Character'Val (0));
+      Buffer : aliased String (1 .. 256) := [others => Character'Val (0)];
       function As_Chars is new
         Ada.Unchecked_Conversion (System.Address, chars_ptr);
       Lock : GNATCOLL.Locks.Scoped_Lock (Package_Lock'Access)
@@ -612,7 +612,7 @@ package body NATS.Connections is
 
    --  The last I/O or protocol error on this connection.
    function Last_Error (C : Connection) return String is
-      Buffer : aliased String (1 .. 1024) := (others => Character'Val (0));
+      Buffer : aliased String (1 .. 1024) := [others => Character'Val (0)];
       function As_Chars is new
         Ada.Unchecked_Conversion (System.Address, chars_ptr);
       Lock : GNATCOLL.Locks.Scoped_Lock (Package_Lock'Access)

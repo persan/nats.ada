@@ -28,7 +28,6 @@ package body NATS.JetStream is
    use type Interfaces.C.int;
    use type Interfaces.C.unsigned;
    use type Interfaces.C.Extensions.bool;
-   use type Interfaces.Unsigned_64;
    use type System.Address;
 
    ---------------------------------------------------------------
@@ -75,6 +74,7 @@ package body NATS.JetStream is
    ---------------------------------------------------------------
 
    type jsErrCode is range 10000 .. 11000;
+   pragma Warnings (Off, "* is not referenced");
    JSAccountResourcesExceededErr                : constant jsErrCode := 10002;
    JSBadRequestErr                              : constant jsErrCode := 10003;
    JSClusterIncompleteErr                       : constant jsErrCode := 10004;
@@ -246,6 +246,7 @@ package body NATS.JetStream is
    JSBatchPublishSequenceExceedsLimitErr        : constant jsErrCode := 10199;
    JSBatchPublishUnsupportedHeaderErr           : constant jsErrCode := 10177;
    JSBatchPublishDuplicateMessageIDErr          : constant jsErrCode := 10201;
+   pragma Warnings (On, "* is not referenced");
 
    ---------------------------------------------------------------
    --  C-side plumbing
@@ -587,7 +588,7 @@ package body NATS.JetStream is
       Jerr    : aliased LST.jsErrCode := 0;
       Cfg_LL  : aliased LL.jsStreamConfig;
       Name_P, Desc_P, Subj_P : chars_ptr;
-      Subj_A  : aliased Chars_Ptr_Array := (others => Null_Ptr);
+      Subj_A  : aliased Chars_Ptr_Array := [others => Null_Ptr];
       SI      : C_StreamInfo_Access := null;
       R       : Stream_Info;
    begin
@@ -621,7 +622,7 @@ package body NATS.JetStream is
       Jerr    : aliased LST.jsErrCode := 0;
       Cfg_LL  : aliased LL.jsStreamConfig;
       Name_P, Desc_P, Subj_P : chars_ptr;
-      Subj_A  : aliased Chars_Ptr_Array := (others => Null_Ptr);
+      Subj_A  : aliased Chars_Ptr_Array := [others => Null_Ptr];
       SI      : C_StreamInfo_Access := null;
       R       : Stream_Info;
    begin
@@ -734,6 +735,7 @@ package body NATS.JetStream is
       DSub_P   : out chars_ptr;
       DGrp_P   : out chars_ptr)
    is
+      pragma Unreferenced (Ctx);
       Dummy : LST.natsStatus := LL.jsConsumerConfig_Init (Cfg_LL'Access);
       pragma Unreferenced (Dummy);
    begin
@@ -937,7 +939,7 @@ package body NATS.JetStream is
       Ack      : out Pub_Ack)
    is
       Jerr     : aliased LST.jsErrCode := 0;
-      Subj     : chars_ptr := New_String (Subject);
+      Subj     : constant chars_ptr := New_String (Subject);
       Ack_Cell : C_PubAck_Access := null;
    begin
       Ack := (others => <>);
@@ -953,6 +955,7 @@ package body NATS.JetStream is
             null,
             Jerr'Access),
          Jerr);
+      pragma Warnings (Off, "condition is always True");
       if Ack_Cell /= null then
          Ack :=
            (Stream    => U (Ack_Cell.Stream),
@@ -961,6 +964,7 @@ package body NATS.JetStream is
             Duplicate => Ack_Cell.Duplicate = JS_True);
          LL.jsPubAck_Destroy (Ack_Cell);
       end if;
+      pragma Warnings (On, "condition is always True");
    end Publish_Ptr;
 
    function Publish
@@ -974,7 +978,6 @@ package body NATS.JetStream is
 
    procedure Publish (Ctx : in out Context; Subject : String; Data : String) is
       Ack : Pub_Ack;
-      pragma Unreferenced (Ack);
    begin
       Publish_Ptr (Ctx, Subject, Data'Address, Data'Length, Ack);
    end Publish;
@@ -985,7 +988,6 @@ package body NATS.JetStream is
       Data    : Ada.Streams.Stream_Element_Array)
    is
       Ack : Pub_Ack;
-      pragma Unreferenced (Ack);
    begin
       Publish_Ptr (Ctx, Subject, Data'Address, Data'Length, Ack);
    end Publish;

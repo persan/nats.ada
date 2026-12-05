@@ -16,15 +16,12 @@
 --  * natsConnection_GetConnectedUrl and natsConnection_ReadLastError are
 --    exposed as Connection.Connected_URL / Connection.Last_Error.
 with Ada.Text_IO;
-with NATS;
 with NATS.Connections;
-with NATS.Examples;
 with NATS.Options;
 with NATS.Subscriptions;
 
 procedure NATS.Examples.Connect is
    use Ada.Text_IO;
-   use type NATS.Status_Code;
 
 begin
    --  Phase 1: set a max (re)connect attempts of 50 with a delay of 100 ms;

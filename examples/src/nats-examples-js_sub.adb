@@ -10,7 +10,6 @@
 --  * natsSubscription_NextMsg is not applicable to pull subscriptions in
 --    nats.c 3.x; the port uses the fetching API, which is also what the C
 --    simple-pull loop does.
-with Ada.Calendar;
 with Ada.Exceptions;
 with Ada.Text_IO;
 with NATS.Connections;
@@ -73,7 +72,6 @@ begin
       --  --count messages were received. A timeout (empty stream) stops
       --  the loop gracefully with a hint.
       declare
-         use Ada.Calendar;
          Start : constant Time := Clock;
       begin
          while Received < Total loop

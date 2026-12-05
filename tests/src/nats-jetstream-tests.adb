@@ -14,7 +14,6 @@ with AUnit.Assertions;  use AUnit.Assertions;
 with GNAT.Source_Info;
 with NATS.Connections;
 with NATS.Messages;
-with NATS.Subscriptions;
 
 package body NATS.JetStream.Tests is
 
@@ -84,6 +83,7 @@ package body NATS.JetStream.Tests is
    --  A small stream config for the tests.
    function Test_Stream (Name : String; Subject : String) return Stream_Config is
       Cfg : Stream_Config;
+      pragma Unreferenced (Subject);
    begin
       Cfg.Name := To_Unbounded_String (Name);
       return Cfg;
@@ -177,8 +177,6 @@ package body NATS.JetStream.Tests is
      (Test : in out AUnit.Test_Cases.Test_Case'Class)
    is
       pragma Unreferenced (Test);
-      use type Storage_Kind;
-      use type Retention_Policy;
       C      : Connections.Connection;
       Ctx    : Context;
       Info   : Stream_Info;
@@ -248,7 +246,7 @@ package body NATS.JetStream.Tests is
       Assert (not Ack.Duplicate, "ack must not be flagged duplicate");
 
       --  The byte-array flavor must work too.
-      Data := (1, 2, 3, 4);
+      Data := [1, 2, 3, 4];
       Ack := Publish (Ctx, "tjs.pub.1", Data);
       Assert (Ack.Sequence >= 2, "second ack sequence must be >= 2");
 
@@ -288,8 +286,7 @@ package body NATS.JetStream.Tests is
       Publish (Ctx, "tjs.get.1", "second");
 
       declare
-         use type Ada.Streams.Stream_Element_Offset;
-         Msg : Messages.Message := Get_Message (Ctx, S_Get, Ack.Sequence);
+            Msg : constant Messages.Message := Get_Message (Ctx, S_Get, Ack.Sequence);
       begin
          Assert (not Msg.Is_Null, "Get_Message must find the message");
          Assert
@@ -301,7 +298,7 @@ package body NATS.JetStream.Tests is
       end;
 
       declare
-         Last : Messages.Message := Get_Last_Message (Ctx, S_Get, "tjs.get.1");
+         Last : constant Messages.Message := Get_Last_Message (Ctx, S_Get, "tjs.get.1");
       begin
          Assert (not Last.Is_Null, "Get_Last_Message must find a message");
          Assert
@@ -380,7 +377,7 @@ package body NATS.JetStream.Tests is
       pragma Unreferenced (Ack);
 
       declare
-         Msg : Messages.Message := Fetch (Ctx, Timeout => 5.0);
+         Msg : constant Messages.Message := Fetch (Ctx, Timeout => 5.0);
       begin
          Assert
            (Msg.Text = "pulled",
@@ -497,9 +494,6 @@ package body NATS.JetStream.Tests is
      (Test : in out AUnit.Test_Cases.Test_Case'Class)
    is
       pragma Unreferenced (Test);
-      use type Interfaces.Integer_64;
-      use type Interfaces.Unsigned_64;
-   use type Ada.Streams.Stream_Element_Offset;
       C     : Connections.Connection;
       Ctx   : Context;
       Acc   : Account_Info;
@@ -543,7 +537,7 @@ package body NATS.JetStream.Tests is
       end;
       begin
          declare
-            Msg : Messages.Message :=
+            Msg : constant Messages.Message :=
               Get_Last_Message (Ctx, S_Get & "_m", "tjs.getm.nomsg");
          begin
             if Msg.Is_Null then
@@ -610,7 +604,6 @@ package body NATS.JetStream.Tests is
      (Test : in out AUnit.Test_Cases.Test_Case'Class)
    is
       pragma Unreferenced (Test);
-      use type Interfaces.Integer_64;
       C    : Connections.Connection;
       Ctx  : Context;
       Cfg  : Stream_Config;
@@ -647,6 +640,7 @@ package body NATS.JetStream.Tests is
       C      : Connections.Connection;
       Ctx    : Context;
       Ack    : Pub_Ack;
+      pragma Unreferenced (Ack);
       Raised : Boolean := False;
    begin
       C.Connect;

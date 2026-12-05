@@ -36,8 +36,9 @@ project NATS.Ada.Examples  is
    for Main use project'Main & ("nats-examples-js_sub.adb");
 
    --  asynctimeout.c and connect.c ports (library edits 2 and 3 landed).
-   for Main use project'Main & ("nats-examples-asynctimeout.adb");
+   for Main use project'Main & ("nats-examples-async_timeout.adb");
    for Main use project'Main & ("nats-examples-connect.adb");
+   for Main use project'Main & ("nats-examples-kv_get_async.adb");
    for Main use project'Main & ("nats-examples-headers.adb");
 
    --  for Main use project'Main & ("nats-examples-syncsub.adb");

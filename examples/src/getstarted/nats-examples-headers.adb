@@ -7,7 +7,6 @@
 --  natsConnection_PublishMsg. On the receiving side, Message.Headers
 --  materializes a copy of the incoming headers.
 with Ada.Text_IO;
-with NATS;
 with NATS.Connections;
 with NATS.Headers;
 with NATS.Messages;
@@ -15,7 +14,6 @@ with NATS.Subscriptions;
 
 procedure NATS.Examples.Headers is
    use Ada.Text_IO;
-   use type NATS.Status_Code;
 
    C    : Connections.Connection;
    Sub  : Subscriptions.Subscription;

@@ -18,8 +18,6 @@
 ------------------------------------------------------------------------------
 with AUnit.Assertions;
 with GNAT.Source_Info;
-with NATS;
-with NATS.Options;
 use  AUnit.Assertions;
 
 package body NATS.Options.Tests is

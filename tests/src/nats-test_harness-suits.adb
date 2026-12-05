@@ -6,11 +6,16 @@
 --  cases) live on the heap for the life of the program, which is exactly what
 --  AUnit.Test_Suites expects (it stores access values in its container).
 ------------------------------------------------------------------------------
-with AUnit.Test_Suites;
 with NATS.Tests;
 with NATS.Options.Tests;
 
 package body NATS.Test_Harness.Suits is
+
+   pragma Warnings (Off, "*anonymous access type allocator");
+   --  The allocator warnings are deliberate here: AUnit owns the test
+   --  cases for the life of the program, so the anonymous allocators
+   --  passed to Add_Test are exactly the intended pattern.
+
 
    function Root_Suite return AUnit.Test_Suites.Access_Test_Suite is
       S : constant AUnit.Test_Suites.Access_Test_Suite
@@ -36,5 +41,7 @@ package body NATS.Test_Harness.Suits is
       S.Add_Test (new NATS.Options.Tests.Test_Case);
       return S;
    end All_Suites;
+
+   pragma Warnings (On, "*anonymous access type allocator");
 
 end NATS.Test_Harness.Suits;

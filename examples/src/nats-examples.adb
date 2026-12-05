@@ -1,8 +1,6 @@
 with Ada.Text_IO;
-with NATS;
 
 package body NATS.Examples is
-   use Ada.Calendar;
 
    procedure Print_Perf
      (Label : String; Count : Natural; Start : Ada.Calendar.Time)
@@ -81,5 +79,49 @@ package body NATS.Examples is
    end On_Data;
 
    function Connect_Count return Natural is (Connect_Count_Value);
+
+   protected body Results_Queue is
+      procedure Push
+        (Key : String; Revision : Interfaces.Unsigned_64; Val : String;
+         Code : Status_Code)
+      is
+      begin
+         if Tail < Slots'Length then
+            Slots (Tail + 1) :=
+              (Valid => True,
+               Key   => Ada.Strings.Unbounded.To_Unbounded_String (Key),
+               Rev   => Revision,
+               Value => Ada.Strings.Unbounded.To_Unbounded_String (Val),
+               Code  => Code);
+            Tail    := Tail + 1;
+            Pending := Pending + 1;
+         end if;
+      end Push;
+
+      entry Pop (Out_It : out KV_Get_Result) when Pending > 0 is
+      begin
+         Out_It := Slots (Head + 1);
+         Slots (Head + 1).Valid := False;
+         Head    := Head + 1;
+         Pending := Pending - 1;
+      end Pop;
+   end Results_Queue;
+
+   overriding
+   procedure On_Get
+     (This     : in out KV_Get_Handler;
+      Key      : String;
+      E        : NATS.KV.Kv_Entry;
+      Code     : Status_Code)
+   is
+      pragma Unreferenced (This);
+   begin
+      if not NATS.KV.Is_Null (E) then
+         Results_Queue.Push
+           (Key, NATS.KV.Revision (E), NATS.KV.Text (E), Code);
+      else
+         Results_Queue.Push (Key, 0, "", Code);
+      end if;
+   end On_Get;
 
 end NATS.Examples;

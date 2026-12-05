@@ -187,7 +187,7 @@ package body NATS.Options is
    procedure Connected_Bridge
      (NC : access natsConnection; Closure : System.Address)
    is
-      Buffer : aliased String (1 .. 256) := (others => Character'Val (0));
+      Buffer : aliased String (1 .. 256) := [others => Character'Val (0)];
       function As_Chars is new
         Ada.Unchecked_Conversion (System.Address, chars_ptr);
    begin
@@ -209,7 +209,7 @@ package body NATS.Options is
    procedure Closed_Bridge
      (NC : access natsConnection; Closure : System.Address)
    is
-      Buffer : aliased String (1 .. 1024) := (others => Character'Val (0));
+      Buffer : aliased String (1 .. 1024) := [others => Character'Val (0)];
       function As_Chars is new
         Ada.Unchecked_Conversion (System.Address, chars_ptr);
    begin

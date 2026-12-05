@@ -3,7 +3,6 @@
 --  This body is where the thin layer is touched (body-only `with`s, per the
 --  "no Low_Level visibility in user-facing specs" rule). The spec above only
 --  ever shows the standard `System.Address` type.
-with Ada.Text_IO;
 with Ada.Unchecked_Conversion;
 with Interfaces.C;
 with Interfaces.C.Strings;
@@ -136,7 +135,7 @@ package body NATS.Messages is
       Key_Buf          : C_Str_Array (1 .. Max_K);
       Val_Buf          : C_Str_Array (1 .. Max_V);
       K, V             : Interfaces.C.int;
-      Key_Str, Val_Str : String (1 .. 256);
+      Key_Str          : String (1 .. 256);
       Key_C            : Interfaces.C.Strings.chars_ptr;
       St : Status_Code;
       Dummy : System.Address;
