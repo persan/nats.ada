@@ -1,0 +1,143 @@
+#  CI for the nats-ada bindings.
+#
+#  On every commit (push) and on every pull request:
+#    1. check out the tree including the nats.c submodule,
+#    2. build the NATS C library (nats.c -> nats.c.bin/usr/local),
+#    3. build the Ada library, the examples and the tests, and
+#    4. run the FULL test suite (60 tests) against a live nats-server
+#       started with JetStream (--js -p 4222), mirroring the local setup.
+#
+#  Toolchain: GNAT community via Alire (github.com/alire-project).
+#  The project resolves its two external dependencies through
+#  GPR_PROJECT_PATH, like the local development setup does:
+#     - aunit          (tests)
+#     - gnatcoll_core  (library + examples + tests)
+#  Both exist as Alire crates and their project files ship the exact
+#  `aunit.gpr` / `gnatcoll_core.gpr` names the projects `with`.
+
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-test:
+    name: Build + full test suite (linux)
+    runs-on: ubuntu-latest
+
+    env:
+      NATS_SERVER_VERSION: v2.15.3
+
+    steps:
+      - name: Allow submodule fetch over HTTPS
+        #  The nats.c submodule is registered with an SSH URL; runners only
+        #  have HTTPS access, so rewrite it for this runner.
+        run: |
+          git config --global url."https://github.com/".insteadOf "git@github.com:"
+
+      - name: Check out repository + nats.c submodule
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 1
+
+      - name: Set up GNAT (Alire + community toolchain)
+        uses: alire-project/setup-alire@v4
+        with:
+          version: "2"
+
+      - name: Install C build tools
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q cmake build-essential libssl-dev
+
+      - name: Fetch and build Ada dependencies (aunit, gnatcoll_core)
+        run: |
+          mkdir -p "$HOME/ada-deps" && cd "$HOME/ada-deps"
+          alr --non-interactive get aunit
+          alr --non-interactive get gnatcoll_core
+          #  Build each crate in place so its project file can point at the
+          #  produced library (same thing the local `alire/cache/builds` has).
+          for crate in aunit gnatcoll_core; do
+            dir=$(find "$HOME/ada-deps" -maxdepth 1 -type d -name "${crate}_*" | head -n 1)
+            echo "Building dependency crate: $dir"
+            (cd "$dir" && alr build)
+          done
+
+      - name: Locate dependencies and export GPR_PROJECT_PATH
+        run: |
+          #  Alire crates expose their project files under lib/gnat
+          #  (e.g. <crate>/lib/gnat/aunit.gpr).
+          AUNIT_DIRS=$(find "$HOME/ada-deps" -name 'aunit.gpr' -exec dirname {} \; | sort -u | tr '\n' ':')
+          GNATCOLL_DIR=$(find "$HOME/ada-deps" -name 'gnatcoll_core.gpr' -exec dirname {} \; | sort -u | head -n 1)
+          echo "aunit:         $AUNIT_DIRS"
+          echo "gnatcoll_core: $GNATCOLL_DIR"
+          if [ -z "$GNATCOLL_DIR" ]; then
+            echo "::error::gnatcoll_core.gpr not found in fetched crates"; exit 1
+          fi
+          echo "GPR_PROJECT_PATH=${AUNIT_DIRS}${GNATCOLL_DIR}" >> "$GITHUB_ENV"
+
+      - name: Show toolchain version
+        run: |
+          gnat --version
+          gprbuild --version
+
+      - name: Build the NATS C library
+        #  Builds nats.c with cmake and installs it into nats.c.bin/usr/local,
+        #  where nats-c.gpr (externally built) picks it up.
+        run: make nats.c
+
+      - name: Build library
+        run: gprbuild -p -P nats-ada.gpr
+
+      - name: Build examples
+        run: gprbuild -p -P examples/nats-ada-examples.gpr
+
+      - name: Build tests
+        run: gprbuild -p -P tests/nats-ada-tests.gpr
+
+      - name: Start nats-server (JetStream) and run the full test suite
+        run: |
+          #  Download and start the same server version the local
+          #  development setup runs, with JetStream enabled.
+          mkdir -p "$HOME/nats-server"
+          curl -fL -o "$HOME/nats-server.tgz" \
+            "https://github.com/nats-io/nats-server/releases/download/${NATS_SERVER_VERSION}/nats-server-${NATS_SERVER_VERSION#v}-linux-amd64.tar.gz"
+          tar -xzf "$HOME/nats-server.tgz" -C "$HOME/nats-server" --strip-components=1
+
+          "$HOME/nats-server/nats-server" --js -p 4222 &
+          SRV_PID=$!
+          trap 'kill $SRV_PID 2>/dev/null || true' EXIT
+
+          #  Wait until it accepts connections (max ~30 s).
+          for i in $(seq 1 30); do
+            (exec 3<>/dev/tcp/127.0.0.1/4222) 2>/dev/null && break
+            sleep 1
+          done
+          (exec 3<>/dev/tcp/127.0.0.1/4222) || {
+            echo "::error::nats-server did not come up on port 4222"; exit 1; }
+
+          #  The full suite: core + options + JetStream (60 tests), plus the
+          #  individual runners for easy log reading. (On Linux gprbuild does
+          #  not append an .exe suffix to the main-name binaries.)
+          set -o pipefail
+          ./tests/bin/nats-test_harness-suits-all_test_cases-main | tee harness.log
+          ./tests/bin/nats-tests-main                     | tee core.log
+          ./tests/bin/nats-options-tests-main             | tee options.log
+          ./tests/bin/nats-jetstream-tests-main           | tee jetstream.log
+
+          #  Fail the job unless every runner reports zero failures.
+          for log in harness.log core.log options.log jetstream.log; do
+            : "$(grep -E 'Total Tests Run' "$log")"
+            if grep -Eq 'Failed Assertions:\s+[1-9]|Unexpected Errors:\s+[1-9]' "$log"; then
+              echo "::error::Test runner $log reported failures"; exit 1
+            fi
+          done

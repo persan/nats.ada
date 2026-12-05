@@ -123,6 +123,14 @@ AUnit, runners built by `tests/nats-ada-tests.gpr`:
 The JetStream tests require the server above. All suites currently pass
 (60/60) on Windows with nats-server v2.15.3.
 
+## Continuous integration
+
+`.github/workflows/ci.yml` builds the C library, the Ada library, the
+examples and the tests, then runs the **full 60-test suite** against a live
+`nats-server --js` on every commit (`push`) and on every pull request. It
+uses the GNAT community toolchain via Alire and resolves AUnit and
+GNATCOLL.Core from Alire crates.
+
 ## Current status
 
 - Core thick layer, options, JetStream and KV: implemented and tested.
