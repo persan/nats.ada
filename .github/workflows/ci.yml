@@ -134,12 +134,24 @@ jobs:
 
       - name: Start nats-server (JetStream) and run the full test suite
         run: |
-          #  Download and start the same server version the local
-          #  development setup runs, with JetStream enabled.
+          #  Download and start a server with JetStream enabled. Pin the same
+          #  server version as the local development setup, with a fallback
+          #  to an older release if the asset redirect misbehaves
+          #  (observed intermittent 404s on fresh-release asset redirects).
           mkdir -p "$HOME/nats-server"
-          curl -fL -o "$HOME/nats-server.tgz" \
-            "https://github.com/nats-io/nats-server/releases/download/${NATS_SERVER_VERSION}/nats-server-${NATS_SERVER_VERSION#v}-linux-amd64.tar.gz"
+          DL_OK=0
+          for VER in "${NATS_SERVER_VERSION}" v2.13.0; do
+            URL="https://github.com/nats-io/nats-server/releases/download/${VER}/nats-server-${VER#v}-linux-amd64.tar.gz"
+            for ATTEMPT in 1 2 3; do
+              if curl -fL --max-time 180 -o "$HOME/nats-server.tgz" "$URL"; then
+                DL_OK=1; break 2
+              fi
+              sleep 5
+            done
+          done
+          [ "$DL_OK" = "1" ] || { echo "::error::could not download any nats-server release"; exit 1; }
           tar -xzf "$HOME/nats-server.tgz" -C "$HOME/nats-server" --strip-components=1
+          "$HOME/nats-server/nats-server" --version
 
           "$HOME/nats-server/nats-server" --js -p 4222 &
           SRV_PID=$!
