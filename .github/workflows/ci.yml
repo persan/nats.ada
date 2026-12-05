@@ -108,7 +108,14 @@ jobs:
       - name: Build the NATS C library
         #  Builds nats.c with cmake and installs it into nats.c.bin/usr/local,
         #  where nats-c.gpr (externally built) picks it up.
-        run: make nats.c
+        run: |
+          make nats.c
+          #  nats-c.gpr looks for the libraries under lib64/ on non-Windows,
+          #  while cmake installs to lib/: bridge the two layouts.
+          if [ ! -e nats.c.bin/usr/local/lib64 ]; then
+            ln -s lib nats.c.bin/usr/local/lib64
+          fi
+          ls -la nats.c.bin/usr/local/lib nats.c.bin/usr/local/lib64/
 
       - name: Build library
         run: gprbuild -p -P nats-ada.gpr
