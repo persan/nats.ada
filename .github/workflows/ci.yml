@@ -85,7 +85,7 @@ jobs:
           fi
           #  gnatcoll_core.gpr imports gnatcoll_minimal.gpr from the crate's
           #  minimal/ sibling directory.
-          GNATCOLL_MIN=$(dirname "$(dirname "$GNATCOLL_DIR")")/minimal
+          GNATCOLL_MIN="$(dirname "$GNATCOLL_DIR")/minimal"
           echo "GPR_PROJECT_PATH=${AUNIT_DIRS}${GNATCOLL_DIR}:${GNATCOLL_MIN}" >> "$GITHUB_ENV"
 
       - name: Put the Alire toolchain on PATH
