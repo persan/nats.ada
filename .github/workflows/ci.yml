@@ -52,7 +52,7 @@ jobs:
       - name: Set up GNAT (Alire + community toolchain)
         uses: alire-project/setup-alire@v4
         with:
-          version: "2"
+          version: "2.1.1"
 
       - name: Install C build tools
         run: |
