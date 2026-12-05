@@ -24,6 +24,7 @@ wrk.py
 .#*#
 *.d
 *.deps
-
 alire/
 .alire/
+.obj/
+config/
