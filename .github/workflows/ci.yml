@@ -83,7 +83,10 @@ jobs:
           if [ -z "$GNATCOLL_DIR" ]; then
             echo "::error::gnatcoll_core.gpr not found in fetched crates"; exit 1
           fi
-          echo "GPR_PROJECT_PATH=${AUNIT_DIRS}${GNATCOLL_DIR}" >> "$GITHUB_ENV"
+          #  gnatcoll_core.gpr imports gnatcoll_minimal.gpr from the crate's
+          #  minimal/ sibling directory.
+          GNATCOLL_MIN=$(dirname "$(dirname "$GNATCOLL_DIR")")/minimal
+          echo "GPR_PROJECT_PATH=${AUNIT_DIRS}${GNATCOLL_DIR}:${GNATCOLL_MIN}" >> "$GITHUB_ENV"
 
       - name: Put the Alire toolchain on PATH
         run: |
