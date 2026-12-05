@@ -133,21 +133,33 @@ jobs:
         run: gprbuild -p -P tests/nats-ada-tests.gpr
 
       - name: Start nats-server (JetStream) and run the full test suite
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          #  Download and start a server with JetStream enabled. Pin the same
-          #  server version as the local development setup, with a fallback
-          #  to an older release if the asset redirect misbehaves
-          #  (observed intermittent 404s on fresh-release asset redirects).
+          #  Download and start a server with JetStream enabled. The public
+          #  release-asset GET redirects can intermittently 404, so fetch
+          #  the tarball through the authenticated asset API endpoint.
           mkdir -p "$HOME/nats-server"
           DL_OK=0
           for VER in "${NATS_SERVER_VERSION}" v2.13.0; do
-            URL="https://github.com/nats-io/nats-server/releases/download/${VER}/nats-server-${VER#v}-linux-amd64.tar.gz"
-            for ATTEMPT in 1 2 3; do
-              if curl -fL --max-time 180 -o "$HOME/nats-server.tgz" "$URL"; then
-                DL_OK=1; break 2
+            echo "Trying nats-server $VER ..."
+            ASSET_ID=$(curl -s -H "Authorization: Bearer ${GH_TOKEN}" \
+              "https://api.github.com/repos/nats-io/nats-server/releases/tags/${VER}/assets?per_page=100" \
+              | python3 -c "import json,sys; a=json.load(sys.stdin); print(next((x['id'] for x in a if x['name'].endswith('linux-amd64.tar.gz')), ''))")
+            echo "asset id: ${ASSET_ID:-none}"
+            if [ -n "$ASSET_ID" ]; then
+              curl -sL -H "Authorization: Bearer ${GH_TOKEN}" \
+                   -H "Accept: application/octet-stream" \
+                   -o "$HOME/nats-server.tgz" \
+                   "https://api.github.com/repos/nats-io/nats-server/releases/assets/${ASSET_ID}"
+              if tar -tzf "$HOME/nats-server.tgz" >/dev/null 2>&1; then
+                DL_OK=1
+                echo "Downloaded nats-server $VER"
+                break
               fi
-              sleep 5
-            done
+            fi
+            rm -f "$HOME/nats-server.tgz"
+            sleep 5
           done
           [ "$DL_OK" = "1" ] || { echo "::error::could not download any nats-server release"; exit 1; }
           tar -xzf "$HOME/nats-server.tgz" -C "$HOME/nats-server" --strip-components=1
