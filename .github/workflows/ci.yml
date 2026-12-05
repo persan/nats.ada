@@ -59,14 +59,14 @@ jobs:
           sudo apt-get update -q
           sudo apt-get install -y -q cmake build-essential libssl-dev
 
-      - name: Fetch and build Ada dependencies (aunit, gnatcoll_core)
+      - name: Fetch and build Ada dependencies (aunit, gnatcoll)
         run: |
           mkdir -p "$HOME/ada-deps" && cd "$HOME/ada-deps"
           alr --non-interactive get aunit
-          alr --non-interactive get gnatcoll_core
+          alr --non-interactive get gnatcoll   # gnatcoll-core; ships gnatcoll_core.gpr
           #  Build each crate in place so its project file can point at the
           #  produced library (same thing the local `alire/cache/builds` has).
-          for crate in aunit gnatcoll_core; do
+          for crate in aunit gnatcoll; do
             dir=$(find "$HOME/ada-deps" -maxdepth 1 -type d -name "${crate}_*" | head -n 1)
             echo "Building dependency crate: $dir"
             (cd "$dir" && alr build)
